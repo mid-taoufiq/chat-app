@@ -1,9 +1,7 @@
 import { Module } from '@nestjs/common';
-import { DatabaseService } from './database.service.js';
-import { DatabaseController } from './database.controller.js';
+import { DatabaseService } from './database.service.ts';
 
 @Module({
-  providers: [DatabaseService],
-  controllers: [DatabaseController]
+  providers: [DatabaseService]
 })
 export class DatabaseModule {}

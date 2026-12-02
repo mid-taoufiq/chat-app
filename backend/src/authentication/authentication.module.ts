@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AuthenticationController } from './authentication.controller.ts';
-import { AuthenticationService } from './authentication.service.ts';
+import { LoginService } from './Login.service.ts';
 
 @Module({
   controllers: [AuthenticationController],
-  providers: [AuthenticationService]
+  providers: [LoginService]
 })
 export class AuthenticationModule {}
