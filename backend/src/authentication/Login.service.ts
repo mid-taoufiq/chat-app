@@ -14,7 +14,7 @@ export class LoginService {
 
     private logger = new Logger()
 
-    async loginUsers(dto: LoginValidator, response: Response) {
+    async login(dto: LoginValidator, response: Response) {
         try {
             const rows = await this.database.query<{ id: number; username: string; password: string }>(
                 'SELECT user_id, username, password FROM users WHERE username = $1',

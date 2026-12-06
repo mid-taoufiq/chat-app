@@ -9,7 +9,7 @@ export class RegisterService {
 
     private logger = new Logger()
 
-    async RegisterUsers(dto: RegisterValidator) {
+    async Register(dto: RegisterValidator) {
         try {
             const usernameRows = await this.database.query<{ username: string }>(
                 'SELECT username FROM users WHERE username = $1',

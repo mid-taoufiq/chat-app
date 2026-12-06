@@ -4,6 +4,7 @@ import { LoginService } from './Login.service.ts';
 import { RegisterService } from './RegisterService.ts';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { DatabaseModule } from '../database/database.module.ts';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
       secret: process.env.JWT_SECRET,
       signOptions: { expiresIn: '1d' },
     }),
+    DatabaseModule
   ],
   controllers: [AuthenticationController],
   providers: [LoginService, RegisterService],
