@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.ts';
-import { AppService } from './app.service.ts';
 import { AuthenticationModule } from './authentication/authentication.module.ts';
 import { DatabaseModule } from './database/database.module.js';
 
@@ -19,8 +17,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     AuthenticationModule,
     DatabaseModule,
-  ],
-  controllers: [AppController],
-  providers: [AppService],
+  ]
 })
 export class AppModule {}

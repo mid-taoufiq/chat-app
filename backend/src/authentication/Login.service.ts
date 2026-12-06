@@ -1,15 +1,20 @@
 import { HttpException, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.ts';
 import { LoginValidator } from './DTO/login.dto.ts';
+import { Response } from 'express';
+import { JwtService } from '@nestjs/jwt';
 import bcrypt from "bcrypt"
 
 @Injectable()
 export class LoginService {
-    constructor(private readonly database: DatabaseService) {}
+    constructor(
+        private readonly database: DatabaseService,
+        private readonly jwtService: JwtService
+    ) {}
 
     private logger = new Logger()
 
-    async loginUsers(dto: LoginValidator) {
+    async loginUsers(dto: LoginValidator, response: Response) {
         try {
             const rows = await this.database.query<{ id: number; username: string; password: string }>(
                 'SELECT user_id, username, password FROM users WHERE username = $1',
@@ -18,7 +23,16 @@ export class LoginService {
             const user = rows[0]
             if (!user || !await bcrypt.compare(dto.password, user.password))
                 throw new UnauthorizedException('Username or password incorrect.')
-            return { message: "User logged in successfully" }
+            const token = await this.jwtService.signAsync({
+                userId: user.id
+            })
+            response.cookie('token', token, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'strict',
+                maxAge: 24 * 60 * 60 * 1000
+            })
+            return response.status(200).json({ message: "User logged in successfully" })
         } catch(error: any) {
             if (error instanceof HttpException)
                 throw error
