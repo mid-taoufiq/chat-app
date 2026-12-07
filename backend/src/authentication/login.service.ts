@@ -33,10 +33,10 @@ export class LoginService {
                 maxAge: 24 * 60 * 60 * 1000
             })
             return response.status(200).json({ message: "User logged in successfully" })
-        } catch(error: any) {
+        } catch(error) {
             if (error instanceof HttpException)
                 throw error
-            this.logger.error(error)
+            this.logger.error('Error occurred while logging in user:\n', error)
             throw new InternalServerErrorException('Something went wrong, try again later.')
         }
     }

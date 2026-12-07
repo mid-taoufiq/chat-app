@@ -5,10 +5,6 @@ export class RegisterValidator {
     @IsNotEmpty({ message: 'Username is required' })
     username!: string
 
-    @IsEmail({}, { message: 'Email is invalid' })
-    @IsNotEmpty({ message: 'Email is required' })
-    email!: string
-
     @Matches(/(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`])/, { message: 'Password must contain at least 1 special character' })
     @Matches(/(?=.*\d)/, { message: 'Password must contain at least 1 number' })
     @Matches(/(?=.*[A-Z])/, { message: 'Password must contain at least 1 uppercase letter' })

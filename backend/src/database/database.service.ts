@@ -26,7 +26,7 @@ export class DatabaseService implements OnModuleDestroy {
             await client.query('COMMIT')
             return result
         } catch(error) {
-            this.logger.error(error)
+            this.logger.error('Error in database transaction\n', error)
             await client.query('ROLLBACK')
             throw new InternalServerErrorException('Something went wrong, try again later.')
         } finally {
