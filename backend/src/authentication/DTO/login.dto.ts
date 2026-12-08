@@ -1,4 +1,4 @@
-import { IsString, IsEmail, IsNotEmpty, MinLength, Matches } from 'class-validator'
+import { IsString, IsNotEmpty } from 'class-validator'
 
 export class LoginValidator {
     @IsString({ message: 'Username must be a string' })

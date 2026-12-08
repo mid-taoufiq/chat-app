@@ -1,16 +1,20 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common'
 import { Redis } from 'ioredis'
 import { DatabaseService } from '../database/database.service.ts'
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class RedisService extends Redis implements OnModuleInit {
-    constructor(private readonly databaseService: DatabaseService) {
+    constructor(
+        private readonly databaseService: DatabaseService,
+        config: ConfigService
+    ) {
         super({
-            host: process.env.REDIS_HOST || 'redis',
-            port: Number(process.env.REDIS_PORT) || 6379,
-            password: process.env.REDIS_PASSWORD, 
-            enableOfflineQueue: false
-        })
+            host: config.get<string>('REDIS_HOST', 'localhost'),
+            port: config.get<number>('REDIS_PORT', 6379),
+            password: config.getOrThrow<string>('REDIS_PASSWORD'),
+            enableOfflineQueue: false,
+        });
     }
     
     private readonly logger = new Logger(RedisService.name)

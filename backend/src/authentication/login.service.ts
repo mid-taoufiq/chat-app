@@ -16,7 +16,7 @@ export class LoginService {
 
     async login(dto: LoginValidator, response: Response) {
         try {
-            const rows = await this.database.query<{ id: number; username: string; password: string }>(
+            const rows = await this.database.query<{ user_id: number; username: string; password: string }>(
                 'SELECT user_id, username, password FROM users WHERE username = $1',
                 [dto.username]
             )
@@ -24,9 +24,9 @@ export class LoginService {
             if (!user || !await bcrypt.compare(dto.password, user.password))
                 throw new UnauthorizedException('Username or password incorrect.')
             const token = await this.jwtService.signAsync({
-                userId: user.id
+                userId: user.user_id
             })
-            response.cookie('token', token, {
+            response.cookie('access_token', token, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
                 sameSite: 'strict',

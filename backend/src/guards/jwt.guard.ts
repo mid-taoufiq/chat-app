@@ -10,13 +10,15 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { DatabaseService } from '../database/database.service.ts';
 import { RedisService } from '../redis/redis.service.ts';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
     constructor(
         private readonly jwtService: JwtService,
         private readonly databaseService: DatabaseService,
-        private readonly redisService: RedisService
+        private readonly redisService: RedisService,
+        private readonly configService: ConfigService
     ) {}
 
     private logger = new Logger()
@@ -31,7 +33,7 @@ export class AuthGuard implements CanActivate {
             
             try {
                 request['user'] = await this.jwtService.verifyAsync(token, {
-                    secret: process.env.JWT_SECRET,
+                    secret: this.configService.getOrThrow<string>('JWT_SECRET'),
                 })
             } catch {
                 throw new UnauthorizedException('Invalid or expired token')
