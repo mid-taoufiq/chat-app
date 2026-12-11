@@ -1,1 +1,4 @@
 .env
+backend/.first.env
+backend/.second.env
+backend/node_modules

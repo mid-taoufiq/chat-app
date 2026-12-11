@@ -11,7 +11,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 	imports: [
 		ConfigModule.forRoot({
 			ignoreEnvFile: process.env.NODE_ENV === 'production',
-			envFilePath: '../.env',
+			envFilePath: '.env',
 			isGlobal: true
 		}),
 		AuthenticationModule,
