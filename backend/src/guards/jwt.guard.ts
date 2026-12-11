@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { DatabaseService } from '../database/database.service.ts';
 import { RedisService } from '../redis/redis.service.ts';
 import { ConfigService } from '@nestjs/config';
+import { PayloadInterface } from '../interfaces/payload.interface.ts';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -32,7 +33,7 @@ export class AuthGuard implements CanActivate {
             }
             
             try {
-                request['user'] = await this.jwtService.verifyAsync(token, {
+                request['user'] = await this.jwtService.verifyAsync<PayloadInterface>(token, {
                     secret: this.configService.getOrThrow<string>('JWT_SECRET'),
                 })
             } catch {

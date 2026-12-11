@@ -1,4 +1,4 @@
-backend: &backend
+x-backend: &backend
   build:
     context: ./backend/
   image: backend:chat-app
