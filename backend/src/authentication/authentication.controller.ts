@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, Res, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res, UseGuards, UsePipes } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { LoginService } from './login.service.ts';
 import { LoginValidator } from './DTO/login.dto.ts';
@@ -11,7 +11,9 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { User } from '../decoratores/user.decorator.ts';
 import type { PayloadInterface } from '../interfaces/payload.interface.ts';
 import { GoogleService } from './google.service.ts';
+import { HttpValidationPipe } from '../pipes/validation.pipes.ts';
 
+@UsePipes(HttpValidationPipe)
 @Controller('authentication')
 export class AuthenticationController {
 	constructor(

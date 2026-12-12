@@ -16,7 +16,6 @@ export class LoginService {
 
     async login(dto: LoginValidator, response: Response) {
         try {
-            // Usernames can't contain '@', so an '@' means the user typed their email
             const byEmail = dto.username.includes('@')
             const rows = await this.database.query<{ user_id: number; username: string; password: string | null }>(
                 byEmail
@@ -25,7 +24,6 @@ export class LoginService {
                 [byEmail ? dto.username.trim().toLowerCase() : dto.username]
             )
             const user = rows[0]
-            // Google-only accounts have no password and can't use this login
             if (!user || !user.password || !await bcrypt.compare(dto.password, user.password))
                 throw new UnauthorizedException('Username, email or password incorrect.')
             const token = await this.jwtService.signAsync({

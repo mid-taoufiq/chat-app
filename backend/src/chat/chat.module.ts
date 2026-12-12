@@ -1,10 +1,23 @@
 import { Module } from '@nestjs/common'
+import { JwtModule } from '@nestjs/jwt'
 import { DatabaseModule } from '../database/database.module.ts'
+import { RedisModule } from '../redis/redis.module.ts'
 import { ChatGateway } from './chat.gateway.ts'
 import { ChatService } from './chat.service.ts'
+import { ConfigService } from '@nestjs/config';
 
 @Module({
-    imports: [DatabaseModule],
+    imports: [
+        DatabaseModule,
+        RedisModule,
+        JwtModule.registerAsync({
+            inject: [ConfigService],
+            useFactory: (config: ConfigService) => ({
+                secret: config.getOrThrow<string>('JWT_SECRET'),
+                signOptions: { expiresIn: '1d' },
+            }),
+        }),
+    ],
     providers: [ChatGateway, ChatService],
 })
 export class ChatModule {}

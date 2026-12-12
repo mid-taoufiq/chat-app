@@ -1,5 +1,7 @@
+import { UsePipes } from '@nestjs/common'
 import {
     ConnectedSocket,
+    MessageBody,
     OnGatewayConnection,
     OnGatewayDisconnect,
     SubscribeMessage,
@@ -7,9 +9,15 @@ import {
     WebSocketServer
 } from '@nestjs/websockets'
 import type { Server, Socket } from 'socket.io'
-import { Content } from '../decoratores/content.decorator.ts'
 import { ChatService } from './chat.service.ts'
+import { WsValidationPipe } from '../pipes/validation.pipes.ts'
+import { WsUser } from '../decoratores/ws-user.decorator.ts'
+import { GetMessagesValidator } from './DTO/get-messages.dto.ts'
+import { SendMessageValidator } from './DTO/send-message.dto.ts'
+import { EditMessageValidator } from './DTO/edit-message.dto.ts'
+import { DeleteMessageValidator } from './DTO/delete-message.dto.ts'
 
+@UsePipes(WsValidationPipe)
 @WebSocketGateway({
     cors: {
         origin: 'http://localhost:3000',
@@ -31,8 +39,30 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         console.log(`Client disconnected: ${client.id}`)
     }
 
-    @SubscribeMessage('message')
-    handleMessage(@ConnectedSocket() client: Socket, @Content() content: string) {
-        console.log(`Message from ${client.id}: ${content}`)
+    @SubscribeMessage('get-messages')
+    getMessages(@MessageBody() dto: GetMessagesValidator) {
+        console.log('Getting messages...')
+    }
+
+    @SubscribeMessage('send-message')
+    sendMessage(
+        @MessageBody() dto: SendMessageValidator,
+        @WsUser('user_id') user_id: string
+    ) {
+        console.log(`Message from ${user_id}: ${dto.content}`)
+    }
+
+    @SubscribeMessage('remove-message')
+    removeMessage(
+        @MessageBody() dto: DeleteMessageValidator
+    ) {
+        console.log(`Message ${dto.message_id} removed`)
+    }
+
+    @SubscribeMessage('edit-message')
+    editMessage(
+        @MessageBody() dto: EditMessageValidator
+    ) {
+        console.log(`Message ${dto.message_id} edited to: ${dto.content}`)
     }
 }
