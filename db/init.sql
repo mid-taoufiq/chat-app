@@ -1,11 +1,48 @@
 CREATE TABLE IF NOT EXISTS users (
     user_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     username VARCHAR(30) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR,
+    google_id VARCHAR UNIQUE,
+    user_avatar_url VARCHAR,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS blacklisted_tokens (
     token TEXT PRIMARY KEY,
     expired_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TYPE channel_types AS ENUM (
+    'private_channel',
+    'public_channel',
+    'direct_message',
+    'group_message'
+);
+
+CREATE TABLE IF NOT EXISTS channels (
+    channel_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    channel_type channel_types NOT NULL,
+    name VARCHAR(100),
+    description TEXT,
+    owner_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    channel_avatar_url VARCHAR,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS channel_members (
+    channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    PRIMARY KEY (channel_id, user_id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    message_id UUID DEFAULT uuidv7() PRIMARY KEY,
+    channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    content VARCHAR(500) NOT NULL,
+    edited_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

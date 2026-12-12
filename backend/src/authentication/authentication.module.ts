@@ -6,14 +6,15 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseModule } from '../database/database.module.ts';
 import { LogoutService } from './logout.service.ts';
+import { GoogleService } from './google.service.ts';
 import { RedisModule } from '../redis/redis.module.ts';
 import { ConfigService } from '@nestjs/config';
 
 @Module({
 	imports: [
 		ThrottlerModule.forRoot({
-			throttlers: [{ ttl: 60000, limit: 10 }],
-			errorMessage: 'too many attempts, try again in 1 minute'
+			throttlers: [{ ttl: 300000, limit: 20 }],
+			errorMessage: 'Too many attempts, try again in 5 minutes'
 		}),
 		JwtModule.registerAsync({
 			inject: [ConfigService],
@@ -26,6 +27,6 @@ import { ConfigService } from '@nestjs/config';
 		RedisModule
 	],
 	controllers: [AuthenticationController],
-	providers: [LoginService, RegisterService, LogoutService],
+	providers: [LoginService, RegisterService, LogoutService, GoogleService],
 })
 export class AuthenticationModule {}

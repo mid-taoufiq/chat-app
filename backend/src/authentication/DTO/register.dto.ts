@@ -1,9 +1,16 @@
-import { IsString, IsNotEmpty, MinLength, Matches } from 'class-validator'
+import { IsString, IsNotEmpty, MinLength, MaxLength, Matches, IsEmail } from 'class-validator'
 
 export class RegisterValidator {
+    @Matches(/^[^@]*$/, { message: 'Username cannot contain @' })
     @IsString({ message: 'Username must be a string' })
     @IsNotEmpty({ message: 'Username is required' })
     username!: string
+
+    @MaxLength(255, { message: 'Email must be at most 255 characters long' })
+    @IsEmail({}, { message: 'Email must be a valid email address' })
+    @IsString({ message: 'Email must be a string' })
+    @IsNotEmpty({ message: 'Email is required' })
+    email!: string
 
     @Matches(/(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`])/, { message: 'Password must contain at least 1 special character' })
     @Matches(/(?=.*\d)/, { message: 'Password must contain at least 1 number' })

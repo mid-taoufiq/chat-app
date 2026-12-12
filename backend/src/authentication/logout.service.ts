@@ -15,29 +15,19 @@ export class LogoutService {
         private readonly jwtService: JwtService
     ) {}
 
-    async logout(token: string, response: Response){
+    async logout(token: string, response: Response, user: PayloadInterface){
         try {
             response.clearCookie('access_token', {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
                 sameSite: 'strict',
             })
-            
             if (token) {
-                let payload: PayloadInterface | null = null
-                try {
-                    payload = await this.jwtService.verifyAsync(token, {
-                        secret: process.env.JWT_SECRET,
-                    })
-                } catch (error) {
-                    this.logger.error('Error occurred while verifying JWT:\n', error)
-                }
-                
-                const exp = payload ? payload.exp : Math.floor(Date.now() / 1000) + 3600
+                const exp = user ? user.exp : Math.floor(Date.now() / 1000) + 3600
                 await this.databaseService.query(
                     `INSERT INTO blacklisted_tokens (token, expired_at)
-                     VALUES ($1, to_timestamp($2))
-                     ON CONFLICT (token) DO NOTHING`,
+                    VALUES ($1, to_timestamp($2))
+                    ON CONFLICT (token) DO NOTHING`,
                     [token, exp],
                 )
                 try {
@@ -47,11 +37,7 @@ export class LogoutService {
                 }
             }
             return response.status(200).json({ message: 'Logged out successfully' })
-        } catch(error: any) {
-            if (error.code === '23505') {
-                this.logger.warn('Token already blacklisted, ignoring.')
-                return response.status(200).json({ message: 'Logged out successfully' })
-            }
+        } catch(error) {
             this.logger.error('Error occurred while logging out user:\n', error)
             throw new InternalServerErrorException('Something went wrong, try again later.')
         }
