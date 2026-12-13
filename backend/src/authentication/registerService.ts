@@ -9,7 +9,7 @@ export class RegisterService {
         private readonly database: DatabaseService
     ) {}
 
-    private logger = new Logger()
+    private logger = new Logger(RegisterService.name)
 
     async Register(dto: RegisterValidator) {
         try {

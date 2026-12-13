@@ -3,7 +3,9 @@ import PG from 'pg';
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
-    private logger = new Logger()
+    
+    private logger = new Logger(DatabaseService.name)
+    
     private pool = new PG.Pool({
         connectionString: process.env.DATABASE_URL,
         max: 10

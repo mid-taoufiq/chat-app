@@ -45,11 +45,15 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
 
     @SubscribeMessage('send-message')
-    sendMessage(
+    async sendMessage(
+        @ConnectedSocket() client: Socket,
         @MessageBody() dto: SendMessageValidator,
         @WsUser('user_id') user_id: string
     ) {
         console.log(`Message from ${user_id}: ${dto.content}`)
+        const message = await this.chatService.sendMessageService(dto, user_id)
+        client.to(`channel:${dto.channel_id}`).emit("new-message", message)
+        return message
     }
 
     @SubscribeMessage('remove-message')

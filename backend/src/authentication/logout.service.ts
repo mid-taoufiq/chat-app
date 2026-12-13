@@ -7,12 +7,11 @@ import { JwtService } from '@nestjs/jwt'
 
 @Injectable()
 export class LogoutService {
-    private readonly logger = new Logger(LogoutService.name)
+    private logger = new Logger(LogoutService.name)
 
     constructor(
         private readonly databaseService: DatabaseService,
-        private readonly redisService: RedisService,
-        private readonly jwtService: JwtService
+        private readonly redisService: RedisService
     ) {}
 
     async logout(token: string, response: Response, user: PayloadInterface){

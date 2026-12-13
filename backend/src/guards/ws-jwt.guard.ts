@@ -16,7 +16,7 @@ export class WsJwtGuard implements CanActivate {
         private readonly configService: ConfigService
     ) {}
 
-    private logger = new Logger()
+    private logger = new Logger(WsJwtGuard.name)
 
     async canActivate(context: ExecutionContext) {
         const client = context.switchToWs().getClient<Socket>()

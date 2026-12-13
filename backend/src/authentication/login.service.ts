@@ -12,7 +12,7 @@ export class LoginService {
         private readonly jwtService: JwtService
     ) {}
 
-    private logger = new Logger()
+    private logger = new Logger(LoginService.name)
 
     async login(dto: LoginValidator, response: Response) {
         try {

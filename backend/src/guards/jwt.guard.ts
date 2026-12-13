@@ -22,7 +22,7 @@ export class AuthGuard implements CanActivate {
         private readonly configService: ConfigService
     ) {}
 
-    private logger = new Logger()
+    private logger = new Logger(AuthGuard.name)
 
     async canActivate(context: ExecutionContext) {
         try {

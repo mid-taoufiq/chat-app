@@ -17,7 +17,7 @@ export class RedisService extends Redis implements OnModuleInit {
         });
     }
     
-    private readonly logger = new Logger(RedisService.name)
+    private logger = new Logger(RedisService.name)
 
     async onModuleInit() {
         this.on('connect', () => this.logger.log('Redis connected'))
@@ -62,6 +62,5 @@ export class RedisService extends Redis implements OnModuleInit {
     async isBlacklisted(token: string): Promise<boolean> {
         return (await this.exists(`blacklist:${token}`)) === 1
     }
-
     
 }

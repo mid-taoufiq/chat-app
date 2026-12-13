@@ -25,7 +25,7 @@ class EmailInUseError extends Error {}
 
 @Injectable()
 export class GoogleService {
-    private readonly logger = new Logger(GoogleService.name)
+    private logger = new Logger(GoogleService.name)
 
     constructor(
         private readonly database: DatabaseService,
