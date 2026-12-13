@@ -1,14 +1,15 @@
-import { CanActivate, ExecutionContext, Injectable, Logger } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
-import { WsException } from '@nestjs/websockets'
 import type { Socket } from 'socket.io'
 import { DatabaseService } from '../database/database.service.ts'
 import { RedisService } from '../redis/redis.service.ts'
 import { PayloadInterface } from '../interfaces/payload.interface.ts'
 
+// socket.io middleware: runs once per connection attempt, before handleConnection.
+// Calling next(error) refuses the connection; the client gets a 'connect_error' event.
 @Injectable()
-export class WsJwtGuard implements CanActivate {
+export class WsAuthMiddleware {
     constructor(
         private readonly jwtService: JwtService,
         private readonly databaseService: DatabaseService,
@@ -16,13 +17,12 @@ export class WsJwtGuard implements CanActivate {
         private readonly configService: ConfigService
     ) {}
 
-    private logger = new Logger(WsJwtGuard.name)
+    private logger = new Logger(WsAuthMiddleware.name)
 
-    async canActivate(context: ExecutionContext) {
-        const client = context.switchToWs().getClient<Socket>()
-        const token = this.getCookie(client.handshake.headers.cookie, 'access_token')
+    async use(socket: Socket, next: (error?: Error) => void) {
+        const token = this.getCookie(socket.handshake.headers.cookie, 'access_token')
         if (!token)
-            throw new WsException('Invalid or expired session')
+            return next(new Error('Invalid or expired session'))
 
         let payload: PayloadInterface
         try {
@@ -30,7 +30,7 @@ export class WsJwtGuard implements CanActivate {
                 secret: this.configService.getOrThrow<string>('JWT_SECRET'),
             })
         } catch {
-            throw new WsException('Invalid or expired token')
+            return next(new Error('Invalid or expired token'))
         }
 
         let isBlacklisted: boolean
@@ -43,14 +43,14 @@ export class WsJwtGuard implements CanActivate {
                 isBlacklisted = rows.length > 0
             } catch (error) {
                 this.logger.error('Error occurred while checking token in database:\n', error)
-                throw new WsException('Something went wrong, try again later.')
+                return next(new Error('Something went wrong, try again later.'))
             }
         }
         if (isBlacklisted)
-            throw new WsException('Invalid or expired session')
+            return next(new Error('Invalid or expired session'))
 
-        client.data.user = payload
-        return true
+        socket.data.user = payload
+        next()
     }
 
     private getCookie(header: string | undefined, name: string): string | undefined {

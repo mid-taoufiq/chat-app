@@ -4,12 +4,14 @@ import {
     MessageBody,
     OnGatewayConnection,
     OnGatewayDisconnect,
+    OnGatewayInit,
     SubscribeMessage,
     WebSocketGateway,
     WebSocketServer
 } from '@nestjs/websockets'
 import type { Server, Socket } from 'socket.io'
 import { ChatService } from './chat.service.ts'
+import { WsAuthMiddleware } from '../middlewares/ws-auth.middleware.ts'
 import { WsValidationPipe } from '../pipes/validation.pipes.ts'
 import { WsUser } from '../decoratores/ws-user.decorator.ts'
 import { GetMessagesValidator } from './DTO/get-messages.dto.ts'
@@ -24,12 +26,17 @@ import { DeleteMessageValidator } from './DTO/delete-message.dto.ts'
         credentials: true
     },
 })
-export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
     constructor(
-        private readonly chatService: ChatService
+        private readonly chatService: ChatService,
+        private readonly wsAuthMiddleware: WsAuthMiddleware
     ) {}
     @WebSocketServer()
     server!: Server
+
+    afterInit(server: Server) {
+        server.use((socket, next) => this.wsAuthMiddleware.use(socket, next))
+    }
 
     handleConnection(client: Socket) {
         console.log(`Client connected: ${client.id}`)
@@ -37,11 +44,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     handleDisconnect(client: Socket) {
         console.log(`Client disconnected: ${client.id}`)
-    }
-
-    @SubscribeMessage('get-messages')
-    getMessages(@MessageBody() dto: GetMessagesValidator) {
-        console.log('Getting messages...')
     }
 
     @SubscribeMessage('send-message')

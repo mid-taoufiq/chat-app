@@ -4,6 +4,8 @@ import { DatabaseModule } from '../database/database.module.ts'
 import { RedisModule } from '../redis/redis.module.ts'
 import { ChatGateway } from './chat.gateway.ts'
 import { ChatService } from './chat.service.ts'
+import { ChatController } from './chat.controller.ts'
+import { WsAuthMiddleware } from '../middlewares/ws-auth.middleware.ts'
 import { ConfigService } from '@nestjs/config';
 
 @Module({
@@ -18,6 +20,7 @@ import { ConfigService } from '@nestjs/config';
             }),
         }),
     ],
-    providers: [ChatGateway, ChatService],
+    controllers: [ChatController],
+    providers: [ChatGateway, ChatService, WsAuthMiddleware],
 })
 export class ChatModule {}

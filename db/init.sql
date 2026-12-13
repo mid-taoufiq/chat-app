@@ -42,7 +42,9 @@ CREATE TABLE IF NOT EXISTS messages (
     channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE NOT NULL,
     user_id UUID REFERENCES users(user_id) ON DELETE CASCADE NOT NULL,
     content VARCHAR(500) NOT NULL,
-    edited_at TIMESTAMPTZ,
-    deleted_at TIMESTAMPTZ,
+    edited BOOLEAN DEFAULT false,
+    deleted_at BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS messages_channel_id_message_id_idx ON messages (channel_id, message_id);
