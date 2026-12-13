@@ -12,6 +12,7 @@ import { DatabaseService } from '../database/database.service.ts';
 import { RedisService } from '../redis/redis.service.ts';
 import { ConfigService } from '@nestjs/config';
 import { PayloadInterface } from '../interfaces/payload.interface.ts';
+import { BlacklistedTokenInterface } from '../interfaces/blacklisted-token.interface.ts';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -45,7 +46,7 @@ export class AuthGuard implements CanActivate {
                 isBlacklisted = await this.redisService.isBlacklisted(token)
             } catch (error) {
                 this.logger.error('Error occurred while blacklisting token in redis:\n', error)
-                const rows = await this.databaseService.query("SELECT token FROM blacklisted_tokens WHERE token = $1", [token])
+                const rows = await this.databaseService.query<Pick<BlacklistedTokenInterface, 'token'>>("SELECT token FROM blacklisted_tokens WHERE token = $1", [token])
                 isBlacklisted = rows.length > 0
             }
             if (isBlacklisted)

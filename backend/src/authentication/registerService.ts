@@ -2,6 +2,7 @@ import { ConflictException, HttpException, Injectable, InternalServerErrorExcept
 import { DatabaseService } from '../database/database.service.ts';
 import bcrypt from "bcrypt"
 import { RegisterValidator } from './DTO/register.dto.ts';
+import { UserInterface } from '../interfaces/user.interface.ts';
 
 @Injectable()
 export class RegisterService {
@@ -14,7 +15,7 @@ export class RegisterService {
     async Register(dto: RegisterValidator) {
         try {
             const email = dto.email.trim().toLowerCase()
-            const existing = await this.database.query<{ username: string; email: string }>(
+            const existing = await this.database.query<Pick<UserInterface, 'username' | 'email'>>(
                 'SELECT username, email FROM users WHERE username = $1 OR email = $2',
                 [dto.username, email]
             )

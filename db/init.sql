@@ -41,9 +41,9 @@ CREATE TABLE IF NOT EXISTS messages (
     message_id UUID DEFAULT uuidv7() PRIMARY KEY,
     channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE NOT NULL,
     user_id UUID REFERENCES users(user_id) ON DELETE CASCADE NOT NULL,
-    content VARCHAR(500) NOT NULL,
-    edited BOOLEAN DEFAULT false,
-    deleted_at BOOLEAN DEFAULT false,
+    content VARCHAR(500),
+    edited BOOLEAN DEFAULT false NOT NULL,
+    deleted BOOLEAN DEFAULT false NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

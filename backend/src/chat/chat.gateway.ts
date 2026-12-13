@@ -14,7 +14,6 @@ import { ChatService } from './chat.service.ts'
 import { WsAuthMiddleware } from '../middlewares/ws-auth.middleware.ts'
 import { WsValidationPipe } from '../pipes/validation.pipes.ts'
 import { WsUser } from '../decoratores/ws-user.decorator.ts'
-import { GetMessagesValidator } from './DTO/get-messages.dto.ts'
 import { SendMessageValidator } from './DTO/send-message.dto.ts'
 import { EditMessageValidator } from './DTO/edit-message.dto.ts'
 import { DeleteMessageValidator } from './DTO/delete-message.dto.ts'
@@ -47,22 +46,22 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
 
     @SubscribeMessage('send-message')
-    async sendMessage(
-        @ConnectedSocket() client: Socket,
-        @MessageBody() dto: SendMessageValidator,
-        @WsUser('user_id') user_id: string
-    ) {
+    async sendMessage( @ConnectedSocket() client: Socket, @MessageBody() dto: SendMessageValidator, @WsUser('user_id') user_id: string) {
         console.log(`Message from ${user_id}: ${dto.content}`)
         const message = await this.chatService.sendMessageService(dto, user_id)
         client.to(`channel:${dto.channel_id}`).emit("new-message", message)
         return message
     }
 
-    @SubscribeMessage('remove-message')
-    removeMessage(
-        @MessageBody() dto: DeleteMessageValidator
-    ) {
+    @SubscribeMessage('delete-message')
+    async deleteMessage(@MessageBody() dto: DeleteMessageValidator, @WsUser('user_id') user_id: string) {
+        const row = await this.chatService.deleteMessageService(dto, user_id)
+        this.server.to(`channel:${row.channel_id}`).emit('message-deleted', {
+            message_id: row.message_id,
+            channel_id: row.channel_id
+        })
         console.log(`Message ${dto.message_id} removed`)
+        return { message: "Message deleted" }
     }
 
     @SubscribeMessage('edit-message')

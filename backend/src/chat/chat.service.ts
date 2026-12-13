@@ -3,6 +3,8 @@ import { DatabaseService } from '../database/database.service.ts';
 import { SendMessageValidator } from './DTO/send-message.dto.ts';
 import { WsException } from '@nestjs/websockets';
 import { GetMessagesValidator } from './DTO/get-messages.dto.ts';
+import { DeleteMessageValidator } from './DTO/delete-message.dto.ts';
+import { MessageInterface } from '../interfaces/message.interface.ts';
 
 @Injectable()
 export class ChatService {
@@ -14,7 +16,7 @@ export class ChatService {
 
     async sendMessageService(dto: SendMessageValidator, user_id: string) {
         try {
-            const [message] = await this.database.query(
+            const [message] = await this.database.query<MessageInterface>(
                 "INSERT INTO messages (channel_id, user_id, content) VALUES ($1, $2, $3) RETURNING *",
                 [dto.channel_id, user_id, dto.content]
             )
@@ -26,15 +28,15 @@ export class ChatService {
     }
 
     async getMessagesService(dto: GetMessagesValidator) {
-        if (dto.before && dto.after)
-            throw new BadRequestException("Before and after can't be used together.")
         try {
+            if (dto.before && dto.after)
+                throw new BadRequestException("Before and after can't be used together.")
             const messages = dto.after
-                ? await this.database.query(
+                ? await this.database.query<MessageInterface>(
                     "SELECT * FROM messages WHERE channel_id = $1 AND message_id > $2 ORDER BY message_id ASC LIMIT 50",
                     [dto.channel_id, dto.after]
                 )
-                : await this.database.query(
+                : await this.database.query<MessageInterface>(
                     "SELECT * FROM messages WHERE channel_id = $1 AND ($2 IS NULL OR message_id < $2) ORDER BY message_id DESC LIMIT 50",
                     [dto.channel_id, dto.before ?? null]
                 )
@@ -45,4 +47,20 @@ export class ChatService {
         }
     }
 
+    async deleteMessageService(dto: DeleteMessageValidator, user_id: string) {
+        try {
+            const [row] = await this.database.query<Pick<MessageInterface, 'message_id' | 'channel_id'>>(
+                "UPDATE messages SET deleted = true, content = NULL WHERE message_id = $1 AND user_id = $2 AND deleted = false RETURNING message_id, channel_id",
+                [dto.message_id, user_id]
+            )
+            if (!row)
+                throw new WsException("Message not found")
+            return row
+        } catch(error) {
+            if (error instanceof WsException)
+                throw error
+            this.logger.error("Delete message failed", error)
+            throw new WsException("Something went wrong, try again later.")
+        }
+    }
 }

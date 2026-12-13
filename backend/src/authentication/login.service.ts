@@ -4,6 +4,7 @@ import { LoginValidator } from './DTO/login.dto.ts';
 import { Response } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from "bcrypt"
+import { UserInterface } from '../interfaces/user.interface.ts';
 
 @Injectable()
 export class LoginService {
@@ -17,7 +18,7 @@ export class LoginService {
     async login(dto: LoginValidator, response: Response) {
         try {
             const byEmail = dto.username.includes('@')
-            const rows = await this.database.query<{ user_id: number; username: string; password: string | null }>(
+            const rows = await this.database.query<Pick<UserInterface, 'user_id' | 'username' | 'password'>>(
                 byEmail
                     ? 'SELECT user_id, username, password FROM users WHERE email = $1'
                     : 'SELECT user_id, username, password FROM users WHERE username = $1',

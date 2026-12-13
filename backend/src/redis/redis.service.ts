@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common'
 import { Redis } from 'ioredis'
 import { DatabaseService } from '../database/database.service.ts'
 import { ConfigService } from '@nestjs/config';
+import { BlacklistedTokenInterface } from '../interfaces/blacklisted-token.interface.ts'
 
 @Injectable()
 export class RedisService extends Redis implements OnModuleInit {
@@ -34,10 +35,7 @@ export class RedisService extends Redis implements OnModuleInit {
     }
     
     async getBlacklistedTokens(){
-        const rows = await this.databaseService.query<{
-            token: string,
-            expired_at: Date
-        }>("SELECT token, expired_at FROM blacklisted_tokens WHERE expired_at > NOW()")
+        const rows = await this.databaseService.query<BlacklistedTokenInterface>("SELECT token, expired_at FROM blacklisted_tokens WHERE expired_at > NOW()")
         if (rows.length === 0)
             return
 

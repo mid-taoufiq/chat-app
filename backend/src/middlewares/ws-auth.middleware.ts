@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io'
 import { DatabaseService } from '../database/database.service.ts'
 import { RedisService } from '../redis/redis.service.ts'
 import { PayloadInterface } from '../interfaces/payload.interface.ts'
+import { BlacklistedTokenInterface } from '../interfaces/blacklisted-token.interface.ts'
 
 // socket.io middleware: runs once per connection attempt, before handleConnection.
 // Calling next(error) refuses the connection; the client gets a 'connect_error' event.
@@ -39,7 +40,7 @@ export class WsAuthMiddleware {
         } catch (error) {
             this.logger.error('Error occurred while checking token in redis:\n', error)
             try {
-                const rows = await this.databaseService.query('SELECT token FROM blacklisted_tokens WHERE token = $1', [token])
+                const rows = await this.databaseService.query<Pick<BlacklistedTokenInterface, 'token'>>('SELECT token FROM blacklisted_tokens WHERE token = $1', [token])
                 isBlacklisted = rows.length > 0
             } catch (error) {
                 this.logger.error('Error occurred while checking token in database:\n', error)

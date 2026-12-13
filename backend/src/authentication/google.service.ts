@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt'
 import type { Request, Response } from 'express'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { DatabaseService } from '../database/database.service.ts'
+import { UserInterface } from '../interfaces/user.interface.ts'
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
@@ -146,7 +147,7 @@ export class GoogleService {
 
     // Callers make sure profile.email is set and verified
     private async findOrCreateUser(profile: GoogleUserInfo): Promise<string> {
-        const existing = await this.database.query<{ user_id: string }>(
+        const existing = await this.database.query<Pick<UserInterface, 'user_id'>>(
             'SELECT user_id FROM users WHERE google_id = $1',
             [profile.sub],
         )
@@ -158,7 +159,7 @@ export class GoogleService {
         for (let attempt = 0; attempt < 5; attempt++) {
             const username = attempt === 0 ? base : `${base}_${randomBytes(3).toString('hex')}`
             try {
-                const rows = await this.database.query<{ user_id: string }>(
+                const rows = await this.database.query<Pick<UserInterface, 'user_id'>>(
                     `INSERT INTO users (username, email, google_id) VALUES ($1, $2, $3)
                     ON CONFLICT (google_id) DO NOTHING
                     RETURNING user_id`,
@@ -167,7 +168,7 @@ export class GoogleService {
                 if (rows[0])
                     return rows[0].user_id
                 // Another request created this Google user concurrently
-                const raced = await this.database.query<{ user_id: string }>(
+                const raced = await this.database.query<Pick<UserInterface, 'user_id'>>(
                     'SELECT user_id FROM users WHERE google_id = $1',
                     [profile.sub],
                 )
