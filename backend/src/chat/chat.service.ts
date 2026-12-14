@@ -5,11 +5,14 @@ import { WsException } from '@nestjs/websockets';
 import { GetMessagesValidator } from './dto/get-messages.dto.ts';
 import { DeleteMessageValidator } from './dto/delete-message.dto.ts';
 import { MessageInterface } from '../interfaces/message.interface.ts';
+import { EditMessageValidator } from './dto/edit-message.dto.ts';
+import { RedisService } from '../redis/redis.service.ts';
 
 @Injectable()
 export class ChatService {
     constructor(
-        private readonly database: DatabaseService
+        private readonly database: DatabaseService,
+        private readonly redisService: RedisService
     ) {}
 
     private logger = new Logger(ChatService.name)
@@ -52,17 +55,34 @@ export class ChatService {
 
     async deleteMessageService(dto: DeleteMessageValidator, user_id: string) {
         try {
-            const [row] = await this.database.query<Pick<MessageInterface, 'message_id' | 'channel_id'>>(
+            const [row] = await this.database.query<Pick<MessageInterface, "message_id" | "channel_id">>(
                 "UPDATE messages SET deleted = true, content = NULL WHERE message_id = $1 AND user_id = $2 AND deleted = false RETURNING message_id, channel_id",
                 [dto.message_id, user_id]
             )
             if (!row)
-                throw new WsException("Message not found")
+                throw new WsException("Message couldn't be deleted")
             return row
         } catch(error) {
             if (error instanceof WsException)
                 throw error
             this.logger.error("Delete message failed", error)
+            throw new WsException("Something went wrong, try again later.")
+        }
+    }
+
+    async editMessageService(dto: EditMessageValidator, user_id: string) {
+        try {
+            const [row] = await this.database.query<Pick<MessageInterface, "message_id" | "channel_id" | "content">>(
+                "UPDATE messages SET edited = true, content = $1 WHERE content IS DISTINCT FROM $1 AND message_id = $2 AND user_id = $3 AND deleted = false RETURNING message_id, channel_id, content",
+                [dto.content, dto.message_id, user_id]
+            )
+            if (!row)
+                throw new WsException("Message couldn't be edited")
+            return row
+        } catch(error) {
+            if (error instanceof WsException)
+                throw error
+            this.logger.error("Edit message failed", error)
             throw new WsException("Something went wrong, try again later.")
         }
     }

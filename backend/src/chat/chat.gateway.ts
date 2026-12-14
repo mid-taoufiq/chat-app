@@ -76,9 +76,14 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
 
     @SubscribeMessage('edit-message')
-    editMessage(
-        @MessageBody() dto: EditMessageValidator
-    ) {
+    async editMessage(@MessageBody() dto: EditMessageValidator, @WsUser('user_id') user_id: string) {
+        const row = await this.chatService.editMessageService(dto, user_id)
+        this.server.to(`channel:${row.channel_id}`).emit('message-edited', {
+            content: row.content,
+            message_id: row.message_id,
+            channel_id: row.channel_id
+        })
         console.log(`Message ${dto.message_id} edited to: ${dto.content}`)
+        return { message: "Message edited" }
     }
 }
