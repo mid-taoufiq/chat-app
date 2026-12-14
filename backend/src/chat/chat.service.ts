@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common'
+import { BadRequestException, ForbiddenException, HttpException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.ts';
 import { SendMessageValidator } from './dto/send-message.dto.ts';
 import { WsException } from '@nestjs/websockets';
@@ -21,7 +21,7 @@ export class ChatService {
     
     async getMessagesService(dto: GetMessagesValidator, user_id: string) {
         try {
-            const PAGE_SIZE = 51
+            const PAGE_SIZE = 50
             if (dto.before && dto.after)
                 throw new BadRequestException("Before and after can't be used together.")
             const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
@@ -29,14 +29,14 @@ export class ChatService {
                 [dto.channel_id, user_id]
             )
             if (!member)
-                throw new BadRequestException("You are not a member of this channel")
+                throw new ForbiddenException("You are not a member of this channel")
             const rows = dto.after
                 ? await this.database.query<MessageInterface>(
                     "SELECT * FROM messages WHERE channel_id = $1 AND message_id > $2 ORDER BY message_id ASC LIMIT $3",
                     [dto.channel_id, dto.after, PAGE_SIZE + 1]
                 )
                 : await this.database.query<MessageInterface>(
-                    "SELECT * FROM messages WHERE channel_id = $1 AND ($2 IS NULL OR message_id < $2) ORDER BY message_id DESC LIMIT $3",
+                    "SELECT * FROM messages WHERE channel_id = $1 AND ($2::uuid IS NULL OR message_id < $2) ORDER BY message_id DESC LIMIT $3",
                     [dto.channel_id, dto.before ?? null, PAGE_SIZE + 1]
                 )
             const thereIsMore = rows.length > PAGE_SIZE
