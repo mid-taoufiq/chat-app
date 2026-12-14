@@ -3,6 +3,8 @@ import { HttpValidationPipe } from '../pipes/validation.pipes.ts'
 import { ChatService } from './chat.service.ts'
 import { AuthGuard } from '../guards/jwt.guard.ts'
 import { GetMessagesValidator } from './dto/get-messages.dto.ts'
+import { User } from '../decoratores/user.decorator.ts'
+import type { PayloadInterface } from '../interfaces/payload.interface.ts'
 
 @UsePipes(HttpValidationPipe)
 @Controller('chat')
@@ -13,7 +15,7 @@ export class ChatController {
 
     @Get("messages")
     @UseGuards(AuthGuard)
-    getMessages(@Query() dto: GetMessagesValidator) {
-        return this.chatService.getMessagesService(dto)
+    getMessages(@Query() dto: GetMessagesValidator, @User("user_id") user: string) {
+        return this.chatService.getMessagesService(dto, user)
     }
 }

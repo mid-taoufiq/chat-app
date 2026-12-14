@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS channel_members (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE INDEX IF NOT EXISTS channel_members_user_id_idx ON channel_members (user_id);
+
 CREATE TABLE IF NOT EXISTS messages (
     message_id UUID DEFAULT uuidv7() PRIMARY KEY,
     channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE NOT NULL,
