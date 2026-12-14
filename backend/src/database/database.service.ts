@@ -8,7 +8,7 @@ export class DatabaseService implements OnModuleDestroy {
     
     private pool = new PG.Pool({
         connectionString: process.env.DATABASE_URL,
-        max: 10
+        max: 30
     })
 
     onModuleDestroy() {
