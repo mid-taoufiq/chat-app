@@ -9,6 +9,7 @@ import { LogoutService } from './logout.service.ts';
 import { GoogleService } from './google.service.ts';
 import { RedisModule } from '../redis/redis.module.ts';
 import { ConfigService } from '@nestjs/config';
+import { ChatModule } from '../chat/chat.module.ts';
 
 @Module({
 	imports: [
@@ -24,7 +25,8 @@ import { ConfigService } from '@nestjs/config';
 			}),
 		}),
 		DatabaseModule,
-		RedisModule
+		RedisModule,
+		ChatModule
 	],
 	controllers: [AuthenticationController],
 	providers: [LoginService, RegisterService, LogoutService, GoogleService],

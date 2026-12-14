@@ -20,6 +20,7 @@ import { ConfigService } from '@nestjs/config';
             }),
         }),
     ],
+    exports: [ChatGateway],
     controllers: [ChatController],
     providers: [ChatGateway, ChatService, WsAuthMiddleware],
 })

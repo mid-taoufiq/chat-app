@@ -39,10 +39,21 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     handleConnection(client: Socket) {
         console.log(`Client connected: ${client.id}`)
+        const timer = setTimeout(() => {
+            client.disconnect(true)
+        }, client.data.user.exp * 1000 - Date.now());
+        client.on("disconnect", () => {
+            clearTimeout(timer)
+        })
+        client.join(`user_id:${client.data.user.user_id}`)
     }
 
     handleDisconnect(client: Socket) {
         console.log(`Client disconnected: ${client.id}`)
+    }
+
+    disconnectUser(user_id: string) {
+        this.server.in(`user_id:${user_id}`).disconnectSockets(true)
     }
 
     @SubscribeMessage('send-message')

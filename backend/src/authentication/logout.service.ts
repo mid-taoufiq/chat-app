@@ -4,6 +4,7 @@ import { RedisService } from '../redis/redis.service.ts'
 import { Response } from 'express'
 import { PayloadInterface } from '../interfaces/payload.interface.ts'
 import { JwtService } from '@nestjs/jwt'
+import { ChatGateway } from '../chat/chat.gateway.ts'
 
 @Injectable()
 export class LogoutService {
@@ -11,7 +12,8 @@ export class LogoutService {
 
     constructor(
         private readonly databaseService: DatabaseService,
-        private readonly redisService: RedisService
+        private readonly redisService: RedisService,
+        private readonly chatgateway: ChatGateway
     ) {}
 
     async logout(token: string, response: Response, user: PayloadInterface){
@@ -35,6 +37,7 @@ export class LogoutService {
                     this.logger.error(`Redis blacklist failed:\n`, error)
                 }
             }
+            this.chatgateway.disconnectUser(user.user_id)
             return response.status(200).json({ message: 'Logged out successfully' })
         } catch(error) {
             this.logger.error('Error occurred while logging out user:\n', error)

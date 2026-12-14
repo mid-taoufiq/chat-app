@@ -13,6 +13,29 @@ export class ChatService {
     ) {}
 
     private logger = new Logger(ChatService.name)
+    
+    async getMessagesService(dto: GetMessagesValidator) {
+        try {
+            const PAGE_SIZE = 51
+            if (dto.before && dto.after)
+                throw new BadRequestException("Before and after can't be used together.")
+            const rows = dto.after
+                ? await this.database.query<MessageInterface>(
+                    "SELECT * FROM messages WHERE channel_id = $1 AND message_id > $2 ORDER BY message_id ASC LIMIT $3",
+                    [dto.channel_id, dto.after, PAGE_SIZE + 1]
+                )
+                : await this.database.query<MessageInterface>(
+                    "SELECT * FROM messages WHERE channel_id = $1 AND ($2 IS NULL OR message_id < $2) ORDER BY message_id DESC LIMIT $3",
+                    [dto.channel_id, dto.before ?? null, PAGE_SIZE + 1]
+                )
+            const thereIsMore = rows.length > PAGE_SIZE
+            const messages = thereIsMore ? rows.slice(0, PAGE_SIZE) : rows
+            return { messages, thereIsMore }
+        } catch(error) {
+            this.logger.error("Get messages failed", error)
+            throw new InternalServerErrorException("Something went wrong, try again later.")
+        }
+    }
 
     async sendMessageService(dto: SendMessageValidator, user_id: string) {
         try {
@@ -24,26 +47,6 @@ export class ChatService {
         } catch(error) {
             this.logger.error("Sending message failed", error)
             throw new WsException("Something went wrong, try again later.")
-        }
-    }
-
-    async getMessagesService(dto: GetMessagesValidator) {
-        try {
-            if (dto.before && dto.after)
-                throw new BadRequestException("Before and after can't be used together.")
-            const messages = dto.after
-                ? await this.database.query<MessageInterface>(
-                    "SELECT * FROM messages WHERE channel_id = $1 AND message_id > $2 ORDER BY message_id ASC LIMIT 50",
-                    [dto.channel_id, dto.after]
-                )
-                : await this.database.query<MessageInterface>(
-                    "SELECT * FROM messages WHERE channel_id = $1 AND ($2 IS NULL OR message_id < $2) ORDER BY message_id DESC LIMIT 50",
-                    [dto.channel_id, dto.before ?? null]
-                )
-            return messages
-        } catch(error) {
-            this.logger.error("Get messages failed", error)
-            throw new InternalServerErrorException("Something went wrong, try again later.")
         }
     }
 
