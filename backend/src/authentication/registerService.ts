@@ -1,7 +1,7 @@
 import { ConflictException, HttpException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.ts';
 import bcrypt from "bcrypt"
-import { RegisterValidator } from './DTO/register.dto.ts';
+import { RegisterValidator } from './dto/register.dto.ts';
 import { UserInterface } from '../interfaces/user.interface.ts';
 
 @Injectable()

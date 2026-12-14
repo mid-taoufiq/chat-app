@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Post, Req, Res, UseGuards, UsePipes } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { LoginService } from './login.service.ts';
-import { LoginValidator } from './DTO/login.dto.ts';
+import { LoginValidator } from './dto/login.dto.ts';
 import { RegisterService } from './registerService.ts';
-import { RegisterValidator } from './DTO/register.dto.ts';
+import { RegisterValidator } from './dto/register.dto.ts';
 import { Token } from '../decoratores/token.decorator.ts';
 import { LogoutService } from './logout.service.ts';
 import { AuthGuard } from '../guards/jwt.guard.ts';

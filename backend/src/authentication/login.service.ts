@@ -1,6 +1,6 @@
 import { HttpException, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.ts';
-import { LoginValidator } from './DTO/login.dto.ts';
+import { LoginValidator } from './dto/login.dto.ts';
 import { Response } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from "bcrypt"

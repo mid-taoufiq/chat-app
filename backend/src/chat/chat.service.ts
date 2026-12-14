@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service.ts';
-import { SendMessageValidator } from './DTO/send-message.dto.ts';
+import { SendMessageValidator } from './dto/send-message.dto.ts';
 import { WsException } from '@nestjs/websockets';
-import { GetMessagesValidator } from './DTO/get-messages.dto.ts';
-import { DeleteMessageValidator } from './DTO/delete-message.dto.ts';
+import { GetMessagesValidator } from './dto/get-messages.dto.ts';
+import { DeleteMessageValidator } from './dto/delete-message.dto.ts';
 import { MessageInterface } from '../interfaces/message.interface.ts';
 
 @Injectable()
