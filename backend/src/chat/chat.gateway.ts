@@ -11,7 +11,8 @@ import {
     WsException
 } from '@nestjs/websockets'
 import type { Server, Socket } from 'socket.io'
-import { ChatService } from './chat.service.ts'
+import { MessageService } from './message.service.ts'
+import { ChannelService } from './channel.service.ts'
 import { WsAuthMiddleware } from '../middlewares/ws-auth.middleware.ts'
 import { WsValidationPipe } from '../pipes/validation.pipes.ts'
 import { WsUser } from '../decoratores/ws-user.decorator.ts'
@@ -29,7 +30,8 @@ import { JoinChannelValidator } from './dto/join-channel.dto.ts'
 })
 export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
     constructor(
-        private readonly chatService: ChatService,
+        private readonly messageService: MessageService,
+        private readonly channelService: ChannelService,
         private readonly wsAuthMiddleware: WsAuthMiddleware
     ) {}
     
@@ -47,7 +49,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
             const timer = setTimeout(() => { client.disconnect(true) }, client.data.user.exp * 1000 - Date.now());
             client.on("disconnect", () => { clearTimeout(timer) })
             client.join(`user_id:${client.data.user.user_id}`)
-            const rows = await this.chatService.getUserChannels(client.data.user.user_id)
+            const rows = await this.channelService.getUserChannels(client.data.user.user_id)
             if (!client.connected)
                 return
             client.join(rows.map(row => `channel:${row.channel_id}`))
@@ -69,14 +71,14 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @SubscribeMessage('send-message')
     async sendMessage( @ConnectedSocket() client: Socket, @MessageBody() dto: SendMessageValidator, @WsUser('user_id') user_id: string) {
         console.log(`Message from ${user_id}: ${dto.content}`)
-        const message = await this.chatService.sendMessageService(dto, user_id)
+        const message = await this.messageService.sendMessageService(dto, user_id)
         client.to(`channel:${dto.channel_id}`).emit("new-message", message)
         return message
     }
 
     @SubscribeMessage('delete-message')
     async deleteMessage(@MessageBody() dto: DeleteMessageValidator, @WsUser('user_id') user_id: string) {
-        const row = await this.chatService.deleteMessageService(dto, user_id)
+        const row = await this.messageService.deleteMessageService(dto, user_id)
         this.server.to(`channel:${row.channel_id}`).emit('message-deleted', {
             message_id: row.message_id,
             channel_id: row.channel_id
@@ -87,7 +89,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     @SubscribeMessage('edit-message')
     async editMessage(@MessageBody() dto: EditMessageValidator, @WsUser('user_id') user_id: string) {
-        const row = await this.chatService.editMessageService(dto, user_id)
+        const row = await this.messageService.editMessageService(dto, user_id)
         this.server.to(`channel:${row.channel_id}`).emit('message-edited', {
             content: row.content,
             message_id: row.message_id,
@@ -99,13 +101,13 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     @SubscribeMessage('join-public-channel')
     async joinPublicChannel(@MessageBody() dto: JoinChannelValidator, @WsUser('user_id') user_id: string) {
-        const result = await this.chatService.joinPublicChannelService(dto, user_id)
+        const result = await this.channelService.joinPublicChannelService(dto, user_id)
         return this.afterJoin(result.channel_id, user_id, result.joined)
     }
 
     @SubscribeMessage('join-private-channel')
     async joinPrivateChannel(@MessageBody() dto: JoinChannelValidator, @WsUser('user_id') user_id: string) {
-        const result = await this.chatService.joinPrivateChannelService(dto, user_id)
+        const result = await this.channelService.joinPrivateChannelService(dto, user_id)
         return this.afterJoin(result.channel_id, user_id, result.joined)
     }
 

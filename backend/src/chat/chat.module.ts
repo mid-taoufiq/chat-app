@@ -3,7 +3,8 @@ import { JwtModule } from '@nestjs/jwt'
 import { DatabaseModule } from '../database/database.module.ts'
 import { RedisModule } from '../redis/redis.module.ts'
 import { ChatGateway } from './chat.gateway.ts'
-import { ChatService } from './chat.service.ts'
+import { MessageService } from './message.service.ts'
+import { ChannelService } from './channel.service.ts'
 import { ChatController } from './chat.controller.ts'
 import { WsAuthMiddleware } from '../middlewares/ws-auth.middleware.ts'
 import { ConfigService } from '@nestjs/config';
@@ -22,6 +23,6 @@ import { ConfigService } from '@nestjs/config';
     ],
     exports: [ChatGateway],
     controllers: [ChatController],
-    providers: [ChatGateway, ChatService, WsAuthMiddleware],
+    providers: [ChatGateway, MessageService, ChannelService, WsAuthMiddleware],
 })
 export class ChatModule {}
