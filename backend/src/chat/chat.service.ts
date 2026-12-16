@@ -162,13 +162,10 @@ export class ChatService {
                 throw new WsException("Invalid or expired invite")
             const rows = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
                 `INSERT INTO channel_members (channel_id, user_id)
-                SELECT i.channel_id, $2
-                FROM channel_invites i
-                JOIN channels c ON c.channel_id = i.channel_id
-                WHERE i.token = $3
-                    AND i.channel_id = $1
-                    AND c.channel_type = 'private_channel'
-                    AND (i.expires_at IS NULL OR i.expires_at > NOW())
+                SELECT channel_invites.channel_id, $2
+                FROM channel_invites
+                JOIN channels ON channels.channel_id = channel_invites.channel_id
+                WHERE channel_invites.token = $3 AND channel_invites.channel_id = $1 AND channels.channel_type = 'private_channel' AND channel_invites.expires_at > NOW()
                 ON CONFLICT (channel_id, user_id) DO NOTHING
                 RETURNING channel_id`,
                 [dto.channel_id, user_id, dto.invite_token]

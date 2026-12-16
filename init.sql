@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS channel_invites (
     token VARCHAR PRIMARY KEY,
     channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE NOT NULL,
     created_by UUID REFERENCES users(user_id) ON DELETE SET NULL,
-    expires_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
