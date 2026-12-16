@@ -30,7 +30,7 @@ export class GoogleService {
 
     constructor(
         private readonly database: DatabaseService,
-        private readonly jwtService: JwtService,
+        private readonly jwt: JwtService,
         private readonly config: ConfigService,
     ) {}
 
@@ -89,7 +89,7 @@ export class GoogleService {
                 return this.fail(response, 'Google email is missing or not verified')
 
             const userId = await this.findOrCreateUser(profile)
-            const token = await this.jwtService.signAsync({ user_id: userId })
+            const token = await this.jwt.signAsync({ user_id: userId })
             response.cookie('access_token', token, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',

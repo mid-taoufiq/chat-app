@@ -8,6 +8,7 @@ import { MessageInterface } from '../interfaces/message.interface.ts';
 import { EditMessageValidator } from './dto/edit-message.dto.ts';
 import { RedisService } from '../redis/redis.service.ts';
 import { ChannelMemberInterface } from '../interfaces/channel-member.interface.ts';
+import { JoinChannelValidator } from './dto/join-channel.dto.ts';
 
 @Injectable()
 export class ChatService {
@@ -17,6 +18,14 @@ export class ChatService {
     ) {}
 
     private logger = new Logger(ChatService.name)
+
+    async getUserChannels(user_id: string) {
+        const rows = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
+            "SELECT channel_id FROM channel_members WHERE user_id = $1",
+            [user_id]
+        )
+        return rows
+    }
 
     private async isMember(channel_id: string, user_id: string) {
         try {
@@ -125,5 +134,71 @@ export class ChatService {
             this.logger.error("Edit message failed", error)
             throw new WsException("Something went wrong, try again later.")
         }
+    }
+
+    async joinPublicChannelService(dto: JoinChannelValidator, user_id: string) {
+        try {
+            // inserts only if the channel exists and is public
+            const rows = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
+                `INSERT INTO channel_members (channel_id, user_id)
+                SELECT channel_id, $2 FROM channels
+                WHERE channel_id = $1 AND channel_type = 'public_channel'
+                ON CONFLICT (channel_id, user_id) DO NOTHING
+                RETURNING channel_id`,
+                [dto.channel_id, user_id]
+            )
+            return await this.afterJoin(rows.length > 0, dto.channel_id, user_id, "Channel not found")
+        } catch(error) {
+            if (error instanceof WsException)
+                throw error
+            this.logger.error("Join public channel failed", error)
+            throw new WsException("Something went wrong, try again later.")
+        }
+    }
+
+    async joinPrivateChannelService(dto: JoinChannelValidator, user_id: string) {
+        try {
+            if (!dto.invite_token)
+                throw new WsException("Invalid or expired invite")
+            const rows = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
+                `INSERT INTO channel_members (channel_id, user_id)
+                SELECT i.channel_id, $2
+                FROM channel_invites i
+                JOIN channels c ON c.channel_id = i.channel_id
+                WHERE i.token = $3
+                    AND i.channel_id = $1
+                    AND c.channel_type = 'private_channel'
+                    AND (i.expires_at IS NULL OR i.expires_at > NOW())
+                ON CONFLICT (channel_id, user_id) DO NOTHING
+                RETURNING channel_id`,
+                [dto.channel_id, user_id, dto.invite_token]
+            )
+            return await this.afterJoin(rows.length > 0, dto.channel_id, user_id, "Invalid or expired invite")
+        } catch(error) {
+            if (error instanceof WsException)
+                throw error
+            this.logger.error("Join private channel failed", error)
+            throw new WsException("Something went wrong, try again later.")
+        }
+    }
+
+    private async afterJoin(inserted: boolean, channel_id: string, user_id: string, refusal: string) {
+        if (!inserted) {
+            const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
+                "SELECT user_id FROM channel_members WHERE channel_id = $1 AND user_id = $2",
+                [channel_id, user_id]
+            )
+            if (!member)
+                throw new WsException(refusal)
+            return { channel_id, joined: false }
+        }
+        try {
+            const key = `channel_id:${channel_id}:members`
+            if (await this.redis.exists(key))
+                await this.redis.sadd(key, user_id)
+        } catch(error) {
+            this.logger.warn("Couldn't add the member to the channel members cache", error)
+        }
+        return { channel_id, joined: true }
     }
 }

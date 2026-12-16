@@ -1,4 +1,4 @@
-export type ChannelType = 'private_channel' | 'public_channel' | 'direct_message' | 'group_message'
+export type ChannelType = 'private_channel' | 'public_channel' | 'direct_message'
 
 export interface ChannelInterface {
     channel_id: string

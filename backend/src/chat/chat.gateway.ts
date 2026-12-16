@@ -1,4 +1,4 @@
-import { UsePipes } from '@nestjs/common'
+import { Logger, UsePipes } from '@nestjs/common'
 import {
     ConnectedSocket,
     MessageBody,
@@ -7,7 +7,8 @@ import {
     OnGatewayInit,
     SubscribeMessage,
     WebSocketGateway,
-    WebSocketServer
+    WebSocketServer,
+    WsException
 } from '@nestjs/websockets'
 import type { Server, Socket } from 'socket.io'
 import { ChatService } from './chat.service.ts'
@@ -17,6 +18,7 @@ import { WsUser } from '../decoratores/ws-user.decorator.ts'
 import { SendMessageValidator } from './dto/send-message.dto.ts'
 import { EditMessageValidator } from './dto/edit-message.dto.ts'
 import { DeleteMessageValidator } from './dto/delete-message.dto.ts'
+import { JoinChannelValidator } from './dto/join-channel.dto.ts'
 
 @UsePipes(WsValidationPipe)
 @WebSocketGateway({
@@ -30,22 +32,30 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         private readonly chatService: ChatService,
         private readonly wsAuthMiddleware: WsAuthMiddleware
     ) {}
-    @WebSocketServer()
-    server!: Server
+    
+    @WebSocketServer() server!: Server
+
+    private logger = new Logger(ChatGateway.name)
 
     afterInit(server: Server) {
         server.use((socket, next) => this.wsAuthMiddleware.use(socket, next))
     }
 
-    handleConnection(client: Socket) {
-        console.log(`Client connected: ${client.id}`)
-        const timer = setTimeout(() => {
+    async handleConnection(client: Socket) {
+        try {
+            console.log(`Client connected: ${client.id}`)
+            const timer = setTimeout(() => { client.disconnect(true) }, client.data.user.exp * 1000 - Date.now());
+            client.on("disconnect", () => { clearTimeout(timer) })
+            client.join(`user_id:${client.data.user.user_id}`)
+            const rows = await this.chatService.getUserChannels(client.data.user.user_id)
+            if (!client.connected)
+                return
+            client.join(rows.map(row => `channel:${row.channel_id}`))
+        } catch(error) {
+            this.logger.error("Handle connection fail\n", error)
+            client.emit("connection failed")
             client.disconnect(true)
-        }, client.data.user.exp * 1000 - Date.now());
-        client.on("disconnect", () => {
-            clearTimeout(timer)
-        })
-        client.join(`user_id:${client.data.user.user_id}`)
+        }
     }
 
     handleDisconnect(client: Socket) {
@@ -85,5 +95,24 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         })
         console.log(`Message ${dto.message_id} edited to: ${dto.content}`)
         return { message: "Message edited" }
+    }
+
+    @SubscribeMessage('join-public-channel')
+    async joinPublicChannel(@MessageBody() dto: JoinChannelValidator, @WsUser('user_id') user_id: string) {
+        const result = await this.chatService.joinPublicChannelService(dto, user_id)
+        return this.afterJoin(result.channel_id, user_id, result.joined)
+    }
+
+    @SubscribeMessage('join-private-channel')
+    async joinPrivateChannel(@MessageBody() dto: JoinChannelValidator, @WsUser('user_id') user_id: string) {
+        const result = await this.chatService.joinPrivateChannelService(dto, user_id)
+        return this.afterJoin(result.channel_id, user_id, result.joined)
+    }
+
+    private afterJoin(channel_id: string, user_id: string, joined: boolean) {
+        this.server.in(`user_id:${user_id}`).socketsJoin(`channel:${channel_id}`)
+        if (joined)
+            this.server.to(`channel:${channel_id}`).except(`user_id:${user_id}`).emit('member-joined', { channel_id, user_id })
+        return { channel_id, joined }
     }
 }

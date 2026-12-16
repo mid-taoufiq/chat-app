@@ -10,7 +10,7 @@ import { UserInterface } from '../interfaces/user.interface.ts';
 export class LoginService {
     constructor(
         private readonly database: DatabaseService,
-        private readonly jwtService: JwtService
+        private readonly jwt: JwtService
     ) {}
 
     private logger = new Logger(LoginService.name)
@@ -27,7 +27,7 @@ export class LoginService {
             const user = rows[0]
             if (!user || !user.password || !await bcrypt.compare(dto.password, user.password))
                 throw new UnauthorizedException('Username, email or password incorrect.')
-            const token = await this.jwtService.signAsync({
+            const token = await this.jwt.signAsync({
                 user_id: user.user_id
             })
             response.cookie('access_token', token, {

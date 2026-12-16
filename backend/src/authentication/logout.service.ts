@@ -12,7 +12,7 @@ export class LogoutService {
 
     constructor(
         private readonly databaseService: DatabaseService,
-        private readonly redisService: RedisService,
+        private readonly redis: RedisService,
         private readonly chatgateway: ChatGateway
     ) {}
 
@@ -32,7 +32,7 @@ export class LogoutService {
                     [token, exp],
                 )
                 try {
-                    await this.redisService.blacklist(token, exp)
+                    await this.redis.blacklist(token, exp)
                 } catch (error) {
                     this.logger.error(`Redis blacklist failed:\n`, error)
                 }
