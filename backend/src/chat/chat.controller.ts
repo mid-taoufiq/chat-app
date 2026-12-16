@@ -1,8 +1,9 @@
-import { Controller, Get, Query, UseGuards, UsePipes } from '@nestjs/common'
+import { Controller, Get, Param, Post, Query, UseGuards, UsePipes } from '@nestjs/common'
 import { HttpValidationPipe } from '../pipes/validation.pipes.ts'
 import { ChatService } from './chat.service.ts'
 import { AuthGuard } from '../guards/jwt.guard.ts'
 import { GetMessagesValidator } from './dto/get-messages.dto.ts'
+import { CreateInviteValidator } from './dto/create-invite.dto.ts'
 import { User } from '../decoratores/user.decorator.ts'
 import type { PayloadInterface } from '../interfaces/payload.interface.ts'
 
@@ -17,5 +18,11 @@ export class ChatController {
     @UseGuards(AuthGuard)
     getMessages(@Query() dto: GetMessagesValidator, @User("user_id") user: string) {
         return this.chatService.getMessagesService(dto, user)
+    }
+
+    @Post("channels/:channel_id/invites")
+    @UseGuards(AuthGuard)
+    createInvite(@Param() dto: CreateInviteValidator, @User("user_id") user_id: string) {
+        return this.chatService.createInviteService(dto, user_id)
     }
 }

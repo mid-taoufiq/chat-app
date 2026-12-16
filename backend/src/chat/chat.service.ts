@@ -9,6 +9,9 @@ import { EditMessageValidator } from './dto/edit-message.dto.ts';
 import { RedisService } from '../redis/redis.service.ts';
 import { ChannelMemberInterface } from '../interfaces/channel-member.interface.ts';
 import { JoinChannelValidator } from './dto/join-channel.dto.ts';
+import { CreateInviteValidator } from './dto/create-invite.dto.ts';
+import { ChannelInviteInterface } from '../interfaces/channel-invite.interface.ts';
+import { randomBytes } from 'node:crypto';
 
 @Injectable()
 export class ChatService {
@@ -197,5 +200,28 @@ export class ChatService {
             this.logger.warn("Couldn't add the member to the channel members cache", error)
         }
         return { channel_id, joined: true }
+    }
+
+    async createInviteService(dto: CreateInviteValidator, user_id: string) {
+        try {
+            const token = randomBytes(32).toString('base64url')
+            const [invite] = await this.database.query<Pick<ChannelInviteInterface, "token" | "expires_at">>(
+                `INSERT INTO channel_invites (token, channel_id, created_by, expires_at)
+                SELECT $1, channels.channel_id, $3, NOW() + INTERVAL '15 minutes'
+                FROM channels
+                JOIN channel_members ON channel_members.channel_id = channels.channel_id AND channel_members.user_id = $3
+                WHERE channels.channel_id = $2 AND channels.channel_type = 'private_channel'
+                RETURNING token, expires_at`,
+                [token, dto.channel_id, user_id]
+            )
+            if (!invite)
+                throw new ForbiddenException("You can't create an invite for this channel")
+            return invite
+        } catch(error) {
+            if (error instanceof HttpException)
+                throw error
+            this.logger.error("Create invite failed", error)
+            throw new InternalServerErrorException("Something went wrong, try again later.")
+        }
     }
 }
