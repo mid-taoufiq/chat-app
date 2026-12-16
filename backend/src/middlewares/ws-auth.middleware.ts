@@ -38,7 +38,7 @@ export class WsAuthMiddleware {
         try {
             isBlacklisted = await this.redisService.isBlacklisted(token)
         } catch (error) {
-            this.logger.error('Error occurred while checking token in redis:\n', error)
+            this.logger.error('Error while checking blacklisting token in redis. Switching to database:\n', error)
             try {
                 const rows = await this.databaseService.query<Pick<BlacklistedTokenInterface, 'token'>>('SELECT token FROM blacklisted_tokens WHERE token = $1', [token])
                 isBlacklisted = rows.length > 0

@@ -8,37 +8,63 @@ import { MessageInterface } from '../interfaces/message.interface.ts';
 import { EditMessageValidator } from './dto/edit-message.dto.ts';
 import { RedisService } from '../redis/redis.service.ts';
 import { ChannelMemberInterface } from '../interfaces/channel-member.interface.ts';
-import { PayloadInterface } from '../interfaces/payload.interface.ts';
 
 @Injectable()
 export class ChatService {
     constructor(
         private readonly database: DatabaseService,
-        private readonly redisService: RedisService
+        private readonly redis: RedisService
     ) {}
 
     private logger = new Logger(ChatService.name)
-    
+
+    private async isMember(channel_id: string, user_id: string) {
+        try {
+            const results = await this.redis.multi().sismember(`channel_id:${channel_id}:members`, user_id).exists(`channel_id:${channel_id}:members`).exec()
+            if (!results)
+                throw new Error("Redis transaction failed")
+            const [isMemberError, isMember] = results[0]
+            const [existsError, exists] = results[1]
+            if (isMemberError || existsError)
+                throw isMemberError ?? existsError
+            if (isMember)
+                return true
+            else if (exists)
+                return false
+            else {
+                await this.redis.loadchannel(channel_id)
+                const isMemberNow = await this.redis.sismember(`channel_id:${channel_id}:members`, user_id)
+                return !!isMemberNow
+            }
+        } catch(error) {
+            this.logger.warn("isMember check fail. Switching to database", error)
+            const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
+                "SELECT user_id FROM channel_members WHERE channel_id = $1 AND user_id = $2",
+                [channel_id, user_id]
+            )
+            if (!member)
+                return false
+            return true
+        }
+    }
+
     async getMessagesService(dto: GetMessagesValidator, user_id: string) {
         try {
             const PAGE_SIZE = 50
             if (dto.before && dto.after)
                 throw new BadRequestException("Before and after can't be used together.")
-            const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
-                "SELECT user_id FROM channel_members WHERE channel_id = $1 AND user_id = $2",
-                [dto.channel_id, user_id]
-            )
-            if (!member)
+            if (!(await this.isMember(dto.channel_id, user_id)))
                 throw new ForbiddenException("You are not a member of this channel")
-            const rows = dto.after
-                ? await this.database.query<MessageInterface>(
-                    "SELECT * FROM messages WHERE channel_id = $1 AND message_id > $2 ORDER BY message_id ASC LIMIT $3",
-                    [dto.channel_id, dto.after, PAGE_SIZE + 1]
-                )
-                : await this.database.query<MessageInterface>(
-                    "SELECT * FROM messages WHERE channel_id = $1 AND ($2::uuid IS NULL OR message_id < $2) ORDER BY message_id DESC LIMIT $3",
-                    [dto.channel_id, dto.before ?? null, PAGE_SIZE + 1]
-                )
+            const rows = dto.after ? 
+                    await this.database.query<MessageInterface>(
+                        "SELECT * FROM messages WHERE channel_id = $1 AND message_id > $2 ORDER BY message_id ASC LIMIT $3",
+                        [dto.channel_id, dto.after, PAGE_SIZE + 1]
+                    )
+                :
+                    await this.database.query<MessageInterface>(
+                        "SELECT * FROM messages WHERE channel_id = $1 AND ($2::uuid IS NULL OR message_id < $2) ORDER BY message_id DESC LIMIT $3",
+                        [dto.channel_id, dto.before ?? null, PAGE_SIZE + 1]
+                    )
             const thereIsMore = rows.length > PAGE_SIZE
             const messages = thereIsMore ? rows.slice(0, PAGE_SIZE) : rows
             return { messages, thereIsMore }
@@ -52,11 +78,7 @@ export class ChatService {
 
     async sendMessageService(dto: SendMessageValidator, user_id: string) {
         try {
-            const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
-                "SELECT user_id FROM channel_members WHERE channel_id = $1 AND user_id = $2",
-                [dto.channel_id, user_id]
-            )
-            if (!member)
+            if (!(await this.isMember(dto.channel_id, user_id)))
                 throw new WsException("You are not a member of this channel")
             const [message] = await this.database.query<MessageInterface>(
                 "INSERT INTO messages (channel_id, user_id, content) VALUES ($1, $2, $3) RETURNING *",

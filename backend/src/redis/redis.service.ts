@@ -3,11 +3,12 @@ import { Redis } from 'ioredis'
 import { DatabaseService } from '../database/database.service.ts'
 import { ConfigService } from '@nestjs/config';
 import { BlacklistedTokenInterface } from '../interfaces/blacklisted-token.interface.ts'
+import { ChannelMemberInterface } from '../interfaces/channel-member.interface.ts';
 
 @Injectable()
 export class RedisService extends Redis implements OnModuleInit {
     constructor(
-        private readonly databaseService: DatabaseService,
+        private readonly database: DatabaseService,
         config: ConfigService
     ) {
         super({
@@ -19,6 +20,7 @@ export class RedisService extends Redis implements OnModuleInit {
     }
     
     private logger = new Logger(RedisService.name)
+    private loading_channels = new Map<string, Promise<void>>()
 
     async onModuleInit() {
         this.on('connect', () => this.logger.log('Redis connected'))
@@ -33,9 +35,9 @@ export class RedisService extends Redis implements OnModuleInit {
     async onModuleDestroy() {
         await this.quit()
     }
-    
-    async getBlacklistedTokens(){
-        const rows = await this.databaseService.query<BlacklistedTokenInterface>("SELECT token, expired_at FROM blacklisted_tokens WHERE expired_at > NOW()")
+
+    private async getBlacklistedTokens(){
+        const rows = await this.database.query<BlacklistedTokenInterface>("SELECT token, expired_at FROM blacklisted_tokens WHERE expired_at > NOW()")
         if (rows.length === 0)
             return
 
@@ -50,6 +52,32 @@ export class RedisService extends Redis implements OnModuleInit {
             this.logger.error(`${failed}/${rows.length} blacklist entries failed to restore`)
     }
 
+    private async loadMembersintoRedis(channel_id: string) {
+        const rows = await this.database.query<Pick<ChannelMemberInterface, 'user_id'>>(
+            "SELECT user_id FROM channel_members WHERE channel_id = $1",
+            [channel_id]
+        )
+        if (rows.length > 0) {
+            const user_ids = rows.map(row => row.user_id)
+            await this.multi().sadd(`channel_id:${channel_id}:members`, ...user_ids).expire(`channel_id:${channel_id}:members`, 600).exec()
+        }
+    }
+
+    async loadchannel(channel_id: string) {
+        const inProgress = this.loading_channels.get(channel_id)
+        if (inProgress)
+            return inProgress
+
+        const promise = this.loadMembersintoRedis(channel_id)
+        this.loading_channels.set(channel_id, promise)
+
+        try {
+            await promise
+        } finally {
+            this.loading_channels.delete(channel_id)
+        }
+    }
+
     async blacklist(token: string, exp: number) {
         if (exp <= Math.floor(Date.now() / 1000))
             return
@@ -60,5 +88,5 @@ export class RedisService extends Redis implements OnModuleInit {
     async isBlacklisted(token: string): Promise<boolean> {
         return (await this.exists(`blacklist:${token}`)) === 1
     }
-    
+
 }
