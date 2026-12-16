@@ -16,19 +16,30 @@ CREATE TABLE IF NOT EXISTS blacklisted_tokens (
 CREATE TYPE channel_types AS ENUM (
     'private_channel',
     'public_channel',
-    'direct_message',
-    'group_message'
+    'direct_message'
 );
 
 CREATE TABLE IF NOT EXISTS channels (
     channel_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     channel_type channel_types NOT NULL,
     name VARCHAR(100),
-    description TEXT,
+    description VARCHAR(200),
     owner_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
     channel_avatar_url VARCHAR,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS channels_name_idx ON channels(name);
+
+CREATE TABLE IF NOT EXISTS channel_invites (
+    token VARCHAR PRIMARY KEY,
+    channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE NOT NULL,
+    created_by UUID REFERENCES users(user_id) ON DELETE SET NULL,
+    expires_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS channel_invites_channel_id_idx ON channel_invites(channel_id);
 
 CREATE TABLE IF NOT EXISTS channel_members (
     channel_id UUID REFERENCES channels(channel_id) ON DELETE CASCADE,
@@ -37,7 +48,7 @@ CREATE TABLE IF NOT EXISTS channel_members (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS channel_members_user_id_idx ON channel_members (user_id);
+CREATE INDEX IF NOT EXISTS channel_members_user_id_idx ON channel_members(user_id);
 
 CREATE TABLE IF NOT EXISTS messages (
     message_id UUID DEFAULT uuidv7() PRIMARY KEY,
@@ -49,4 +60,4 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS messages_channel_id_message_id_idx ON messages (channel_id, message_id);
+CREATE INDEX IF NOT EXISTS messages_channel_id_message_id_idx ON messages(channel_id, message_id);
