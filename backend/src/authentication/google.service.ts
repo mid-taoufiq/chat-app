@@ -21,7 +21,6 @@ interface GoogleUserInfo {
     name?: string
 }
 
-// Thrown when the Google email already belongs to another account (e.g. a password account)
 class EmailInUseError extends Error {}
 
 @Injectable()
@@ -43,7 +42,6 @@ export class GoogleService {
         const verifier = randomBytes(32).toString('base64url')
         const challenge = createHash('sha256').update(verifier).digest('base64url')
 
-        // 'lax' (not 'strict') so the cookies are sent on the top-level redirect back from Google
         const cookieOptions = {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
@@ -108,7 +106,7 @@ export class GoogleService {
     private fail(response: Response, reason?: string, errorCode = 'google_auth_failed') {
         if (reason)
             this.logger.warn(`Google login rejected: ${reason}`)
-        return response.redirect(`${this.frontendUrl}?error=${errorCode}`)
+        return response.redirect(`${this.frontendUrl}/login?error=${errorCode}`)
     }
 
     private safeEqual(a: string, b: string) {
@@ -145,7 +143,6 @@ export class GoogleService {
         return await res.json() as GoogleUserInfo
     }
 
-    // Callers make sure profile.email is set and verified
     private async findOrCreateUser(profile: GoogleUserInfo): Promise<string> {
         const existing = await this.database.query<Pick<UserInterface, 'user_id'>>(
             'SELECT user_id FROM users WHERE google_id = $1',
@@ -167,20 +164,16 @@ export class GoogleService {
                 )
                 if (rows[0])
                     return rows[0].user_id
-                // Another request created this Google user concurrently
                 const raced = await this.database.query<Pick<UserInterface, 'user_id'>>(
                     'SELECT user_id FROM users WHERE google_id = $1',
                     [profile.sub],
                 )
                 return raced[0].user_id
             } catch (error: any) {
-                // Not linked automatically: the existing account's email was never verified by us,
-                // so someone could have registered it first to take over the Google user's account
                 if (error.code === '23505' && error.constraint === 'users_email_key')
                     throw new EmailInUseError()
                 if (error.code !== '23505' || error.constraint !== 'users_username_key')
                     throw error
-                // username taken: retry with a suffix
             }
         }
         throw new Error('Could not generate a unique username')
