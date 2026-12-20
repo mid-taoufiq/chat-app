@@ -7,6 +7,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseModule } from '../database/database.module.ts';
 import { LogoutService } from './logout.service.ts';
 import { GoogleService } from './google.service.ts';
+import { GithubService } from './github.service.ts';
 import { RedisModule } from '../redis/redis.module.ts';
 import { ConfigService } from '@nestjs/config';
 import { ChatModule } from '../chat/chat.module.ts';
@@ -29,6 +30,6 @@ import { ChatModule } from '../chat/chat.module.ts';
 		ChatModule
 	],
 	controllers: [AuthenticationController],
-	providers: [LoginService, RegisterService, LogoutService, GoogleService],
+	providers: [LoginService, RegisterService, LogoutService, GoogleService, GithubService],
 })
 export class AuthenticationModule {}

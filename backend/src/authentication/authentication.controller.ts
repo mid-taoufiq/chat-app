@@ -11,6 +11,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { User } from '../decoratores/user.decorator.ts';
 import type { PayloadInterface } from '../interfaces/payload.interface.ts';
 import { GoogleService } from './google.service.ts';
+import { GithubService } from './github.service.ts';
 import { HttpValidationPipe } from '../pipes/validation.pipes.ts';
 
 @UsePipes(HttpValidationPipe)
@@ -20,7 +21,8 @@ export class AuthenticationController {
 		private readonly loginService: LoginService,
 		private readonly registerService: RegisterService,
 		private readonly logoutService: LogoutService,
-		private readonly googleService: GoogleService
+		private readonly googleService: GoogleService,
+		private readonly githubService: GithubService
 	) {}
 
 	@Get("verify")
@@ -59,5 +61,17 @@ export class AuthenticationController {
 	@UseGuards(ThrottlerGuard)
 	googleCallback(@Req() request: Request, @Res() response: Response) {
 		return this.googleService.handleCallback(request, response)
+	}
+
+	@Get('github')
+	@UseGuards(ThrottlerGuard)
+	githubLogin(@Res() response: Response) {
+		return this.githubService.redirectToGithub(response)
+	}
+
+	@Get('github/callback')
+	@UseGuards(ThrottlerGuard)
+	githubCallback(@Req() request: Request, @Res() response: Response) {
+		return this.githubService.handleCallback(request, response)
 	}
 }

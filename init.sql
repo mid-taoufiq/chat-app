@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR,
     google_id VARCHAR UNIQUE,
+    github_id VARCHAR UNIQUE,
     user_avatar_url VARCHAR,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
