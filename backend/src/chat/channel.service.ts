@@ -5,8 +5,11 @@ import { DatabaseService } from '../database/database.service.ts'
 import { RedisService } from '../redis/redis.service.ts'
 import { ChannelMemberInterface } from '../interfaces/channel-member.interface.ts'
 import { ChannelInviteInterface } from '../interfaces/channel-invite.interface.ts'
+import { ChannelInterface } from '../interfaces/channel.interface.ts'
 import { JoinChannelValidator } from './dto/join-channel.dto.ts'
 import { CreateInviteValidator } from './dto/create-invite.dto.ts'
+import { CreateChannelValidator } from './dto/create-channel.dto.ts'
+import { CreateDirectMessageValidator } from './dto/create-direct-message.dto.ts'
 
 @Injectable()
 export class ChannelService {
@@ -23,6 +26,22 @@ export class ChannelService {
             [user_id]
         )
         return rows
+    }
+
+    // The channels the user is a member of, with what the sidebar needs to show them
+    async listMyChannelsService(user_id: string) {
+        try {
+            // TODO: select the channels the user is a member of:
+            //   - join channel_members with channels on channel_id, filter on channel_members.user_id = $1
+            //   - return channel_id, channel_type, name, description, channel_avatar_url
+            //   - DMs have no name: you may also want the other member's username for them
+            //   - pick an order (e.g. by channels.name, or by when the user joined)
+            const rows: Pick<ChannelInterface, "channel_id" | "channel_type" | "name" | "description" | "channel_avatar_url">[] = []
+            return rows
+        } catch(error) {
+            this.logger.error("List channels failed", error)
+            throw new InternalServerErrorException("Something went wrong, try again later.")
+        }
     }
 
     async isMember(channel_id: string, user_id: string) {
@@ -52,6 +71,52 @@ export class ChannelService {
             if (!member)
                 return false
             return true
+        }
+    }
+
+    async createChannelService(dto: CreateChannelValidator, user_id: string) {
+        try {
+            const [channel] = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
+                `INSERT INTO channels (channel_type, name, description)
+                VALUES ($1, $2, $3)
+                ON CONFLICT (name) DO NOTHING
+                RETURNING channel_id`,
+                [dto.channel_type, dto.name, dto.description ?? null]
+            )
+            if (!channel)
+                throw new ForbiddenException("Channel name already exists")
+            await this.database.query(
+                `INSERT INTO channel_members (channel_id, user_id)
+                VALUES ($1, $2)`,
+                [channel.channel_id, user_id]
+            )
+            return channel
+        } catch(error) {
+            if (error instanceof HttpException)
+                throw error
+            this.logger.error("Create channel failed", error)
+            throw new InternalServerErrorException("Something went wrong, try again later.")
+        }
+    }
+
+    async createDirectMessageService(dto: CreateDirectMessageValidator, user_id: string) {
+        try {
+            const [channel] = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
+                `INSERT INTO channels (channel_type)
+                VALUES ('direct_message')
+                RETURNING channel_id`
+            )
+            await this.database.query(
+                `INSERT INTO channel_members (channel_id, user_id)
+                VALUES ($1, $2), ($1, $3)`,
+                [channel.channel_id, user_id, dto.user_id]
+            )
+            return channel
+        } catch(error) {
+            if (error instanceof HttpException)
+                throw error
+            this.logger.error("Create direct message failed", error)
+            throw new InternalServerErrorException("Something went wrong, try again later.")
         }
     }
 
