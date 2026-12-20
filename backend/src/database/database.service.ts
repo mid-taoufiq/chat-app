@@ -11,6 +11,14 @@ export class DatabaseService implements OnModuleDestroy {
         max: 30
     })
 
+    constructor() {
+        // Postgres can drop an idle connection (restart, network blip). Without a listener
+        // the pool's 'error' event crashes the process; with one, the pool just replaces the connection.
+        this.pool.on('error', (error) => {
+            this.logger.error('Idle database connection error:\n', error)
+        })
+    }
+
     onModuleDestroy() {
         this.pool.end()
     }

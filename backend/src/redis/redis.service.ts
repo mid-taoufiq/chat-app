@@ -37,21 +37,25 @@ export class RedisService extends Redis implements OnModuleInit {
     }
 
     private async getBlacklistedTokens(){
-        const rows = await this.database.query<BlacklistedTokenInterface>("SELECT token, expired_at FROM blacklisted_tokens WHERE expired_at > NOW()")
-        if (rows.length === 0)
-            return
-
-        const pipeline = this.pipeline()
-        for (const row of rows) {
-            const exp = Math.floor(new Date(row.expired_at).getTime() / 1000)
-            pipeline.set(`blacklist:${row.token}`, 1, 'EXAT', exp)
+        try {
+            const rows = await this.database.query<BlacklistedTokenInterface>("SELECT token, expired_at FROM blacklisted_tokens WHERE expired_at > NOW()")
+            if (rows.length === 0)
+                return
+        
+            const pipeline = this.pipeline()
+            for (const row of rows) {
+                const exp = Math.floor(new Date(row.expired_at).getTime() / 1000)
+                pipeline.set(`blacklist:${row.token}`, 1, 'EXAT', exp)
+            }
+            const results = await pipeline.exec()
+            const failed = results?.filter(([err]) => err).length ?? 0
+            if (failed > 0)
+                this.logger.error(`${failed}/${rows.length} blacklist entries failed to restore`)
+        } catch (error) {
+            this.logger.error('Restoring blacklisted tokens into Redis failed:\n', error)
         }
-        const results = await pipeline.exec()
-        const failed = results?.filter(([err]) => err).length ?? 0
-        if (failed > 0)
-            this.logger.error(`${failed}/${rows.length} blacklist entries failed to restore`)
     }
-
+    
     private async loadMembersintoRedis(channel_id: string) {
         const rows = await this.database.query<Pick<ChannelMemberInterface, 'user_id'>>(
             "SELECT user_id FROM channel_members WHERE channel_id = $1",
