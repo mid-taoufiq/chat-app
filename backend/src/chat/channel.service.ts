@@ -77,11 +77,10 @@ export class ChannelService {
     async createChannelService(dto: CreateChannelValidator, user_id: string) {
         try {
             const [channel] = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
-                `INSERT INTO channels (channel_type, name, description)
-                VALUES ($1, $2, $3)
-                ON CONFLICT (name) DO NOTHING
+                `INSERT INTO channels (channel_type, name, description, owner_id)
+                VALUES ($1, $2, $3, $4)
                 RETURNING channel_id`,
-                [dto.channel_type, dto.name, dto.description ?? null]
+                [dto.channel_type, dto.name, dto.description ?? null, user_id]
             )
             if (!channel)
                 throw new ForbiddenException("Channel name already exists")

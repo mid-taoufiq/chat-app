@@ -23,11 +23,12 @@ CREATE TYPE channel_types AS ENUM (
 CREATE TABLE IF NOT EXISTS channels (
     channel_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     channel_type channel_types NOT NULL,
+    owner_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
     name VARCHAR(100),
     description VARCHAR(200),
-    owner_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
     channel_avatar_url VARCHAR,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT channels_owner_check CHECK (channel_type = 'direct_message' OR owner_id IS NOT NULL)
 );
 
 CREATE INDEX IF NOT EXISTS channels_name_idx ON channels(name);
