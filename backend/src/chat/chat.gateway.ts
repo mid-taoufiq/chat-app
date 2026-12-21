@@ -64,6 +64,11 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         console.log(`Client disconnected: ${client.id}`)
     }
 
+    // Puts the users' open sockets in a channel's room, so they get its live messages without reconnecting
+    joinChannelRoom(user_ids: string[], channel_id: string) {
+        this.server.in(user_ids.map(id => `user_id:${id}`)).socketsJoin(`channel:${channel_id}`)
+    }
+
     disconnectUser(user_id: string) {
         this.server.in(`user_id:${user_id}`).disconnectSockets(true)
     }

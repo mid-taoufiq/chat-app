@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Query, UseGuards, UsePipes } from '
 import { HttpValidationPipe } from '../pipes/validation.pipes.ts'
 import { MessageService } from './message.service.ts'
 import { ChannelService } from './channel.service.ts'
+import { ChatGateway } from './chat.gateway.ts'
 import { AuthGuard } from '../guards/jwt.guard.ts'
 import { GetMessagesValidator } from './dto/get-messages.dto.ts'
 import { CreateInviteValidator } from './dto/create-invite.dto.ts'
@@ -15,7 +16,8 @@ import type { PayloadInterface } from '../interfaces/payload.interface.ts'
 export class ChatController {
     constructor(
         private readonly messageService: MessageService,
-        private readonly channelService: ChannelService
+        private readonly channelService: ChannelService,
+        private readonly chatGateway: ChatGateway
     ) {}
 
     @Get("messages")
@@ -32,14 +34,18 @@ export class ChatController {
 
     @Post("channels")
     @UseGuards(AuthGuard)
-    createChannel(@Body() dto: CreateChannelValidator, @User("user_id") user_id: string) {
-        return this.channelService.createChannelService(dto, user_id)
+    async createChannel(@Body() dto: CreateChannelValidator, @User("user_id") user_id: string) {
+        const channel = await this.channelService.createChannelService(dto, user_id)
+        this.chatGateway.joinChannelRoom([user_id], channel.channel_id)
+        return channel
     }
 
     @Post("direct-messages")
     @UseGuards(AuthGuard)
-    createDirectMessage(@Body() dto: CreateDirectMessageValidator, @User("user_id") user_id: string) {
-        return this.channelService.createDirectMessageService(dto, user_id)
+    async createDirectMessage(@Body() dto: CreateDirectMessageValidator, @User("user_id") user_id: string) {
+        const channel = await this.channelService.createDirectMessageService(dto, user_id)
+        this.chatGateway.joinChannelRoom([user_id, dto.user_id], channel.channel_id)
+        return channel
     }
 
     @Post("channels/:channel_id/invites")
