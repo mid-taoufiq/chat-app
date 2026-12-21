@@ -28,15 +28,27 @@ export class ChannelService {
         return rows
     }
 
-    // The channels the user is a member of, with what the sidebar needs to show them
     async listMyChannelsService(user_id: string) {
         try {
-            // TODO: select the channels the user is a member of:
-            //   - join channel_members with channels on channel_id, filter on channel_members.user_id = $1
-            //   - return channel_id, channel_type, name, description, channel_avatar_url
-            //   - DMs have no name: you may also want the other member's username for them
-            //   - pick an order (e.g. by channels.name, or by when the user joined)
-            const rows: Pick<ChannelInterface, "channel_id" | "channel_type" | "name" | "description" | "channel_avatar_url">[] = []
+            const rows = await this.database.query<Pick<ChannelInterface, "channel_id" | "channel_type" | "name" | "description" | "channel_avatar_url">>(
+                `SELECT
+                    channels.channel_id,
+                    channels.channel_type,
+                    COALESCE(channels.name, (
+                        SELECT users.username
+                        FROM channel_members AS other
+                        JOIN users ON users.user_id = other.user_id
+                        WHERE other.channel_id = channels.channel_id AND other.user_id <> $1
+                        LIMIT 1
+                    )) AS name,
+                    channels.description,
+                    channels.channel_avatar_url
+                FROM channel_members
+                JOIN channels ON channels.channel_id = channel_members.channel_id
+                WHERE channel_members.user_id = $1
+                ORDER BY channels.channel_type = 'direct_message', LOWER(COALESCE(channels.name, '')), channels.created_at`,
+                [user_id]
+            )
             return rows
         } catch(error) {
             this.logger.error("List channels failed", error)
