@@ -12,6 +12,7 @@ import { User } from '../decoratores/user.decorator.ts';
 import type { PayloadInterface } from '../interfaces/payload.interface.ts';
 import { GoogleService } from './google.service.ts';
 import { GithubService } from './github.service.ts';
+import { MeService } from './me.service.ts';
 import { HttpValidationPipe } from '../pipes/validation.pipes.ts';
 
 @UsePipes(HttpValidationPipe)
@@ -22,14 +23,21 @@ export class AuthenticationController {
 		private readonly registerService: RegisterService,
 		private readonly logoutService: LogoutService,
 		private readonly googleService: GoogleService,
-		private readonly githubService: GithubService
+		private readonly githubService: GithubService,
+		private readonly meService: MeService
 	) {}
 
 	@Get("verify")
 	@UseGuards(AuthGuard)
 	@UseGuards(ThrottlerGuard)
-	verify(@Token() token: string) {
+	verify() {
 		return { message: "Token is valid" }
+	}
+
+	@Get('me')
+	@UseGuards(AuthGuard)
+	me(@User('user_id') user_id: string) {
+		return this.meService.getMe(user_id)
 	}
 
 	@Post('login')

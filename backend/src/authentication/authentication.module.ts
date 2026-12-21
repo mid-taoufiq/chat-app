@@ -8,6 +8,7 @@ import { DatabaseModule } from '../database/database.module.ts';
 import { LogoutService } from './logout.service.ts';
 import { GoogleService } from './google.service.ts';
 import { GithubService } from './github.service.ts';
+import { MeService } from './me.service.ts';
 import { RedisModule } from '../redis/redis.module.ts';
 import { ConfigService } from '@nestjs/config';
 import { ChatModule } from '../chat/chat.module.ts';
@@ -30,6 +31,6 @@ import { ChatModule } from '../chat/chat.module.ts';
 		ChatModule
 	],
 	controllers: [AuthenticationController],
-	providers: [LoginService, RegisterService, LogoutService, GoogleService, GithubService],
+	providers: [LoginService, RegisterService, LogoutService, GoogleService, GithubService, MeService],
 })
 export class AuthenticationModule {}
