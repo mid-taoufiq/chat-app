@@ -184,11 +184,9 @@ export class ChannelService {
             return { channel_id, joined: false }
         }
         try {
-            const key = `channel_id:${channel_id}:members`
-            if (await this.redis.exists(key))
-                await this.redis.sadd(key, user_id)
+            await this.redis.del(`channel_id:${channel_id}:members`)
         } catch(error) {
-            this.logger.warn("Couldn't add the member to the channel members cache", error)
+            this.logger.warn("Couldn't clear the channel members cache", error)
         }
         return { channel_id, joined: true }
     }
