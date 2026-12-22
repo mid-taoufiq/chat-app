@@ -28,6 +28,24 @@ export class ChannelService {
         return rows
     }
 
+    async searchChannelsService(query: string, user_id: string) {
+        try {
+            const rows = await this.database.query<Pick<ChannelInterface, "channel_id" | "channel_type" | "name" | "description" | "channel_avatar_url">>(
+                `SELECT channel_id, channel_type, name, description, channel_avatar_url
+                FROM channels
+                WHERE LOWER(name) LIKE LOWER($1)
+                AND channel_type = 'public_channel'
+                ORDER BY LOWER(name), created_at
+                LIMIT 10`,
+                [`%${query}%`, user_id]
+            )
+            return rows
+        } catch(error) {
+            this.logger.error("Search channels failed", error)
+            throw new InternalServerErrorException("Something went wrong, try again later.")
+        }
+    }
+
     async listMyChannelsService(user_id: string) {
         try {
             const rows = await this.database.query<Pick<ChannelInterface, "channel_id" | "channel_type" | "name" | "description" | "channel_avatar_url">>(
