@@ -28,7 +28,7 @@ export class ChannelService {
         return rows
     }
 
-    async searchChannelsService(query: string, user_id: string) {
+    async searchChannelsService(query: string) {
         try {
             const rows = await this.database.query<Pick<ChannelInterface, "channel_id" | "channel_type" | "name" | "description" | "channel_avatar_url">>(
                 `SELECT channel_id, channel_type, name, description, channel_avatar_url
@@ -37,7 +37,7 @@ export class ChannelService {
                 AND channel_type = 'public_channel'
                 ORDER BY LOWER(name), created_at
                 LIMIT 10`,
-                [`%${query}%`, user_id]
+                [`%${query}%`]
             )
             return rows
         } catch(error) {
