@@ -1,12 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.ts';
 import cookieParser from 'cookie-parser';
+import { RedisIoAdapter } from './redis/redis-io.adapter.ts';
 
 async function bootstrap() {
     const app = await NestFactory.create(AppModule, {
     	instrument: ObserveInstrument,
     });
     app.use(cookieParser());
+    const redisIoAdapter = new RedisIoAdapter(app);
+    await redisIoAdapter.connectToRedis();
+    app.useWebSocketAdapter(redisIoAdapter);
     app.enableCors({
         origin: 'http://localhost:3000',
         credentials: true
