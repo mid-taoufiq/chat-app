@@ -19,6 +19,4 @@ COPY --from=build --chown=node:node /app/dist ./dist
 
 USER node
 
-EXPOSE 4500
-
 CMD ["node", "dist/main.js"]
