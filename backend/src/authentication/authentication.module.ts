@@ -10,14 +10,21 @@ import { GoogleService } from './google.service.ts';
 import { GithubService } from './github.service.ts';
 import { MeService } from './me.service.ts';
 import { RedisModule } from '../redis/redis.module.ts';
+import { RedisService } from '../redis/redis.service.ts';
+import { RedisThrottlerStorage } from '../redis/redis-throttler.storage.ts';
 import { ConfigService } from '@nestjs/config';
 import { ChatModule } from '../chat/chat.module.ts';
 
 @Module({
 	imports: [
-		ThrottlerModule.forRoot({
-			throttlers: [{ ttl: 300000, limit: 20 }],
-			errorMessage: 'Too many attempts, try again in 5 minutes'
+		ThrottlerModule.forRootAsync({
+			imports: [RedisModule],
+			inject: [RedisService],
+			useFactory: (redis: RedisService) => ({
+				throttlers: [{ ttl: 300000, limit: 20 }],
+				errorMessage: 'Too many attempts, try again in 5 minutes',
+				storage: new RedisThrottlerStorage(redis),
+			}),
 		}),
 		JwtModule.registerAsync({
 			inject: [ConfigService],
