@@ -28,7 +28,7 @@ import { JoinChannelValidator } from './dto/join-channel.dto.ts'
         credentials: true
     },
 })
-export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
     constructor(
         private readonly messageService: MessageService,
         private readonly channelService: ChannelService,
@@ -45,7 +45,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     async handleConnection(client: Socket) {
         try {
-            console.log(`Client connected: ${client.id}`)
             const timer = setTimeout(() => { client.disconnect(true) }, client.data.user.exp * 1000 - Date.now());
             client.on("disconnect", () => { clearTimeout(timer) })
             client.join(`user_id:${client.data.user.user_id}`)
@@ -60,11 +59,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         }
     }
 
-    handleDisconnect(client: Socket) {
-        console.log(`Client disconnected: ${client.id}`)
-    }
-
-    // Puts the users' open sockets in a channel's room, so they get its live messages without reconnecting
     joinChannelRoom(user_ids: string[], channel_id: string) {
         this.server.in(user_ids.map(id => `user_id:${id}`)).socketsJoin(`channel:${channel_id}`)
     }
@@ -75,7 +69,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     @SubscribeMessage('send-message')
     async sendMessage( @ConnectedSocket() client: Socket, @MessageBody() dto: SendMessageValidator, @WsUser('user_id') user_id: string) {
-        console.log(`Message from ${user_id}: ${dto.content}`)
         const message = await this.messageService.sendMessageService(dto, user_id)
         client.to(`channel:${dto.channel_id}`).emit("new-message", message)
         return message
@@ -88,7 +81,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
             message_id: row.message_id,
             channel_id: row.channel_id
         })
-        console.log(`Message ${dto.message_id} removed`)
         return { message: "Message deleted" }
     }
 
@@ -100,7 +92,6 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
             message_id: row.message_id,
             channel_id: row.channel_id
         })
-        console.log(`Message ${dto.message_id} edited to: ${dto.content}`)
         return { message: "Message edited" }
     }
 
