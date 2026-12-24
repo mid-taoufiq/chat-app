@@ -5,6 +5,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { RedisModule } from './redis/redis.module.ts';
 import { ConfigModule } from '@nestjs/config';
 import { ChatModule } from './chat/chat.module.ts';
+import { UploadsModule } from './uploads/uploads.module.ts';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -18,7 +19,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 		AuthenticationModule,
 		DatabaseModule,
 		RedisModule,
-		ChatModule
+		ChatModule,
+		UploadsModule
 	]
 })
 export class AppModule {}
