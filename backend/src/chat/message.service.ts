@@ -25,13 +25,13 @@ export class MessageService {
             if (!(await this.channelService.isMember(dto.channel_id, user_id)))
                 throw new ForbiddenException("You are not a member of this channel")
             const rows = dto.after ? 
-                    await this.database.query<MessageInterface & { username: string }>(
-                        "SELECT messages.*, users.username FROM messages JOIN users ON users.user_id = messages.user_id WHERE messages.channel_id = $1 AND messages.message_id > $2 ORDER BY messages.message_id ASC LIMIT $3",
+                    await this.database.query<MessageInterface & { username: string, user_avatar_url: string | null }>(
+                        "SELECT messages.*, users.username, users.user_avatar_url FROM messages JOIN users ON users.user_id = messages.user_id WHERE messages.channel_id = $1 AND messages.message_id > $2 ORDER BY messages.message_id ASC LIMIT $3",
                         [dto.channel_id, dto.after, PAGE_SIZE + 1]
                     )
                 :
-                    await this.database.query<MessageInterface & { username: string }>(
-                        "SELECT messages.*, users.username FROM messages JOIN users ON users.user_id = messages.user_id WHERE messages.channel_id = $1 AND ($2::uuid IS NULL OR messages.message_id < $2) ORDER BY messages.message_id DESC LIMIT $3",
+                    await this.database.query<MessageInterface & { username: string, user_avatar_url: string | null }>(
+                        "SELECT messages.*, users.username, users.user_avatar_url FROM messages JOIN users ON users.user_id = messages.user_id WHERE messages.channel_id = $1 AND ($2::uuid IS NULL OR messages.message_id < $2) ORDER BY messages.message_id DESC LIMIT $3",
                         [dto.channel_id, dto.before ?? null, PAGE_SIZE + 1]
                     )
             const thereIsMore = rows.length > PAGE_SIZE
@@ -49,9 +49,9 @@ export class MessageService {
         try {
             if (!(await this.channelService.isMember(dto.channel_id, user_id)))
                 throw new WsException("You are not a member of this channel")
-            const [message] = await this.database.query<MessageInterface & { username: string }>(
+            const [message] = await this.database.query<MessageInterface & { username: string, user_avatar_url: string | null }>(
                 `WITH inserted AS (INSERT INTO messages (channel_id, user_id, content) VALUES ($1, $2, $3) RETURNING *)
-                SELECT inserted.*, users.username FROM inserted JOIN users ON users.user_id = inserted.user_id`,
+                SELECT inserted.*, users.username, users.user_avatar_url FROM inserted JOIN users ON users.user_id = inserted.user_id`,
                 [dto.channel_id, user_id, dto.content]
             )
             return message
