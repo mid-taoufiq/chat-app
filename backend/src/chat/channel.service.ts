@@ -6,10 +6,7 @@ import { RedisService } from '../redis/redis.service.ts'
 import { ChannelMemberInterface } from '../interfaces/channel-member.interface.ts'
 import { ChannelInviteInterface } from '../interfaces/channel-invite.interface.ts'
 import { ChannelInterface } from '../interfaces/channel.interface.ts'
-import { JoinChannelValidator } from './dto/join-channel.dto.ts'
-import { CreateInviteValidator } from './dto/create-invite.dto.ts'
-import { CreateChannelValidator } from './dto/create-channel.dto.ts'
-import { CreateDirectMessageValidator } from './dto/create-direct-message.dto.ts'
+import { JoinChannelValidator, CreateInviteValidator, CreateChannelValidator, CreateDirectMessageValidator } from './dto/channel.dto.ts'
 
 @Injectable()
 export class ChannelService {
@@ -74,36 +71,6 @@ export class ChannelService {
         }
     }
 
-    async isMember(channel_id: string, user_id: string) {
-        try {
-            const results = await this.redis.multi().sismember(`channel_id:${channel_id}:members`, user_id).exists(`channel_id:${channel_id}:members`).exec()
-            if (!results)
-                throw new Error("Redis transaction failed")
-            const [isMemberError, isMember] = results[0]
-            const [existsError, exists] = results[1]
-            if (isMemberError || existsError)
-                throw isMemberError ?? existsError
-            if (isMember)
-                return true
-            else if (exists)
-                return false
-            else {
-                await this.redis.loadchannel(channel_id)
-                const isMemberNow = await this.redis.sismember(`channel_id:${channel_id}:members`, user_id)
-                return !!isMemberNow
-            }
-        } catch(error) {
-            this.logger.warn("isMember check fail. Switching to database", error)
-            const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
-                "SELECT user_id FROM channel_members WHERE channel_id = $1 AND user_id = $2",
-                [channel_id, user_id]
-            )
-            if (!member)
-                return false
-            return true
-        }
-    }
-
     async createChannelService(dto: CreateChannelValidator, user_id: string) {
         try {
             const [channel] = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
@@ -149,6 +116,24 @@ export class ChannelService {
         }
     }
 
+    private async afterJoin(inserted: boolean, channel_id: string, user_id: string, refusal: string) {
+        if (!inserted) {
+            const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
+                "SELECT user_id FROM channel_members WHERE channel_id = $1 AND user_id = $2",
+                [channel_id, user_id]
+            )
+            if (!member)
+                throw new WsException(refusal)
+            return { channel_id, joined: false }
+        }
+        try {
+            await this.redis.del(`channel_id:${channel_id}:members`)
+        } catch(error) {
+            this.logger.warn("Couldn't clear the channel members cache", error)
+        }
+        return { channel_id, joined: true }
+    }
+
     async joinPublicChannelService(dto: JoinChannelValidator, user_id: string) {
         try {
             const rows = await this.database.query<Pick<ChannelMemberInterface, "channel_id">>(
@@ -189,24 +174,6 @@ export class ChannelService {
             this.logger.error("Join private channel failed", error)
             throw new WsException("Something went wrong, try again later.")
         }
-    }
-
-    private async afterJoin(inserted: boolean, channel_id: string, user_id: string, refusal: string) {
-        if (!inserted) {
-            const [member] = await this.database.query<Pick<ChannelMemberInterface, "user_id">>(
-                "SELECT user_id FROM channel_members WHERE channel_id = $1 AND user_id = $2",
-                [channel_id, user_id]
-            )
-            if (!member)
-                throw new WsException(refusal)
-            return { channel_id, joined: false }
-        }
-        try {
-            await this.redis.del(`channel_id:${channel_id}:members`)
-        } catch(error) {
-            this.logger.warn("Couldn't clear the channel members cache", error)
-        }
-        return { channel_id, joined: true }
     }
 
     async createInviteService(dto: CreateInviteValidator, user_id: string) {

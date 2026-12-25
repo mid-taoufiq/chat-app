@@ -16,10 +16,8 @@ import { ChannelService } from './channel.service.ts'
 import { WsAuthMiddleware } from '../middlewares/ws-auth.middleware.ts'
 import { WsValidationPipe } from '../pipes/validation.pipes.ts'
 import { WsUser } from '../decoratores/ws-user.decorator.ts'
-import { SendMessageValidator } from './dto/send-message.dto.ts'
-import { EditMessageValidator } from './dto/edit-message.dto.ts'
-import { DeleteMessageValidator } from './dto/delete-message.dto.ts'
-import { JoinChannelValidator } from './dto/join-channel.dto.ts'
+import { SendMessageValidator, EditMessageValidator, DeleteMessageValidator } from './dto/message.dto.ts'
+import { JoinChannelValidator } from './dto/channel.dto.ts'
 
 @UsePipes(WsValidationPipe)
 @WebSocketGateway({
