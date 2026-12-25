@@ -94,10 +94,13 @@ export class MessageService {
 
     async deleteMessageService(dto: DeleteMessageValidator, user_id: string) {
         try {
-            // need to check if the user is a member of the channel before deleting the message
+            if (!(await this.isMember(dto.channel_id, user_id)))
+                throw new WsException("You are not a member of this channel")
             const [row] = await this.database.query<Pick<MessageInterface, "message_id" | "channel_id">>(
-                "UPDATE messages SET deleted = true, content = NULL WHERE message_id = $1 AND user_id = $2 AND deleted = false RETURNING message_id, channel_id",
-                [dto.message_id, user_id]
+                `UPDATE messages SET deleted = true, content = NULL
+                WHERE message_id = $1 AND user_id = $2 AND channel_id = $3 AND deleted = false
+                RETURNING message_id, channel_id`,
+                [dto.message_id, user_id, dto.channel_id]
             )
             if (!row)
                 throw new WsException("Message couldn't be deleted")
@@ -112,10 +115,13 @@ export class MessageService {
 
     async editMessageService(dto: EditMessageValidator, user_id: string) {
         try {
-            // need to check if the user is a member of the channel before deleting the message
+            if (!(await this.isMember(dto.channel_id, user_id)))
+                throw new WsException("You are not a member of this channel")
             const [row] = await this.database.query<Pick<MessageInterface, "message_id" | "channel_id" | "content">>(
-                "UPDATE messages SET edited = true, content = $1 WHERE content IS DISTINCT FROM $1 AND message_id = $2 AND user_id = $3 AND deleted = false RETURNING message_id, channel_id, content",
-                [dto.content, dto.message_id, user_id]
+                `UPDATE messages SET edited = true, content = $1
+                WHERE content IS DISTINCT FROM $1 AND message_id = $2 AND user_id = $3 AND channel_id = $4 AND deleted = false
+                RETURNING message_id, channel_id, content`,
+                [dto.content, dto.message_id, user_id, dto.channel_id]
             )
             if (!row)
                 throw new WsException("Message couldn't be edited")

@@ -24,6 +24,9 @@ export class SendMessageValidator {
 }
 
 export class EditMessageValidator {
+    @IsUUID('all', { message: 'Channel id must be a valid UUID' })
+    channel_id!: string
+
     @IsUUID('all', { message: 'Message id must be a valid UUID' })
     message_id!: string
 
@@ -34,6 +37,9 @@ export class EditMessageValidator {
 }
 
 export class DeleteMessageValidator {
+    @IsUUID('all', { message: 'Channel id must be a valid UUID' })
+    channel_id!: string
+
     @IsUUID('all', { message: 'Message id must be a valid UUID' })
     message_id!: string
 }
